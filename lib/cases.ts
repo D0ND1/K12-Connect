@@ -291,7 +291,7 @@ export const cases: SchoolCase[] = [
       meter: {
         state: "clear",
         title: "Meter",
-        body: "No invoice is attached. Blackstone can be a candidate for the later energy scan once the account map is signed. It is not evidence today.",
+        body: "No invoice attached. Blackstone can enter the later energy scan after account→building is confirmed. Not evidence today.",
       },
       who: {
         state: "open",
@@ -408,7 +408,7 @@ export const cases: SchoolCase[] = [
       meter: {
         state: "watch",
         title: "Meter",
-        body: "This is the bills-as-a-sensor idea, cut to what the state will co-fund in 2026: roofs, windows and doors, and heat pumps. Boiler replacement is the old Accelerated Repair scope. The full monthly invoice file is the later job. It stays later because a single address can hold several gas accounts, and a 2021 spike at a multi-account address already looked like a scandal on a first pass. TechBoston is that trap. No invoice is evidence until a person signs the account-to-building map. The three schools above are the funded response to bad heating, chosen by the city, on the record.",
+        body: "Bills-as-sensor, cut to what the state will co-fund in 2026: roofs, windows and doors, and heat pumps. Boilers are the old ARP scope. Full invoice scan stays later — one address can hold several gas accounts, and a 2021 multi-account spike already looked like a scandal on a first pass (TechBoston trap). No invoice is evidence until account→building is confirmed. These three schools are the funded response to bad heating, on the record.",
       },
       who: {
         state: "watch",
