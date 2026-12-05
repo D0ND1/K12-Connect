@@ -259,7 +259,9 @@ export function Desk() {
               </p>
             </div>
             <div className="text-right text-sm text-[#5a4d3e]">
-              <p className="font-medium">Entity hub · slip detector · account map</p>
+              <p className="font-medium">
+                Pareto · counterfactual · promise-debt · fuse
+              </p>
               <p className="font-mono text-xs tracking-wide">
                 warehouse {product.warehouseVersion || "—"} · {product.builtOn}
               </p>

@@ -10,6 +10,12 @@ import {
   ensureWarehouse,
   studentHoursFromWarehouse,
 } from "@/lib/backend/warehouse";
+import { calendarUrgency } from "@/lib/backend/calendar";
+import { explainPareto } from "@/lib/backend/pareto";
+import { runCounterfactualAudit } from "@/lib/backend/counterfactual";
+import { allocatePromiseDebt } from "@/lib/backend/promise-debt";
+import { fuseBuilding } from "@/lib/backend/fuse";
+
 export type LensState = "gap" | "check" | "holds";
 
 export type Lens = { state: LensState; title: string; body: string };
@@ -51,6 +57,14 @@ export function productMeta() {
       accountMap: "scored confidence; multi-account → HOLD; DOE-style shared-meter flags",
       evidence: "every claim carries sourceClass + table + rule + sha1 id",
       warehouse: "materialized k12_buildings / k12_slips / k12_account_maps",
+      pareto:
+        "3-objective non-domination (student-hours, equity-hours, calendar) → shortlist, not rank",
+      counterfactual:
+        "re-sort under hours/severity/equity/EUI/income and prove who each naive sort funds",
+      promiseDebt:
+        "softmax attention mass over the unnamed $664.65M — portfolio debt, not an award",
+      fuse: "reliability-weighted Bayesian-lite posterior; meter weight = account-map confidence; VoI",
+      calendar: "decision-window urgency as a first-class axis (MSBA / FY28 / closures)",
     },
     district: {
       students: meta.districtStudents,
@@ -86,7 +100,17 @@ export function buildBriefs(): Brief[] {
   const melLow =
     campuses.find((c) => c.lowIncomePct != null)?.lowIncomePct ?? 91.3;
   const melHours = Math.max(...campuses.map((c) => c.studentHours), 320);
+  const melId =
+    campuses.find((c) => c.students2026 === melStudents)?.id ||
+    campuses[0]?.id ||
+    "BPS-097";
   const melTraj = searchCapital("mel king");
+  const melCal = calendarUrgency(melId);
+  const melPareto = explainPareto(melId);
+  const melFuse = fuseBuilding(melId);
+  const audit = runCounterfactualAudit();
+  const debt = allocatePromiseDebt(20);
+  const melDebt = debt.allocations.find((a) => a.id === melId);
 
   const top = studentHoursFromWarehouse(1)[0] as ReturnType<
     typeof listEntities
@@ -106,8 +130,8 @@ export function buildBriefs(): Brief[] {
       pin: true,
       title: "Melvin H. King South End Academy",
       kicker:
-        "Promise + kids + meter on one school. Entity-resolved McKinley campuses → Mel King.",
-      summary: `Formerly McKinley (${campuses.map((c) => c.id).join(", ") || "BPS-097/125/131"}). 2016: air Deficient/Poor; boilers Replace on ${replace?.historicalName ?? "prep high"}. ${melStudents} students (${melLow}% low income). Capital slip engine: ${melSlip ? `${melSlip.fromYear} $${(melSlip.fromBudget ?? 0).toLocaleString("en-US")} → ${melSlip.toYear} $${(melSlip.toBudget ?? 0).toLocaleString("en-US")} (${melSlip.deltaPct}% ; claim ${melSlip.claim.claimId})` : melTraj.map((t) => `${t.year} $${t.budget.toLocaleString("en-US")}`).join(" → ")}. Core SOI already voted — construction dollars still unnamed.`,
+        "Anti-ranker lead: Pareto + calendar + fused need — not hours alone.",
+      summary: `Formerly McKinley (${campuses.map((c) => c.id).join(", ") || "BPS-097/125/131"}). 2016: air Deficient/Poor; boilers Replace on ${replace?.historicalName ?? "prep high"}. ${melStudents} students (${melLow}% low income). Capital slip: ${melSlip ? `${melSlip.fromYear} $${(melSlip.fromBudget ?? 0).toLocaleString("en-US")} → ${melSlip.toYear} $${(melSlip.toBudget ?? 0).toLocaleString("en-US")} (${melSlip.deltaPct}%)` : melTraj.map((t) => `${t.year} $${t.budget.toLocaleString("en-US")}`).join(" → ")}. Counterfactual: hours-alone Mel King rank #${audit.sorts.studentHours.melKingRank ?? "—"}. Pareto frontier=${melPareto?.onFrontier ? "YES" : "no"}. Fused need=${((melFuse?.posterior ?? 0) * 100).toFixed(0)}%. Promise-debt attention=${((melDebt?.attentionMass ?? debt.melKingClusterAttentionMass) * 100).toFixed(1)}%. Calendar urgency=${melCal.score} (${melCal.events[0]?.label ?? "MSBA window"}).`,
       ask: "Publish how Mel King is paid: MSBA Core if invited, city share, and whether any of the $664.65M unnamed facilities line covers 90 Warren Ave.",
       window:
         "MSBA answer expected December 2026. If invited: eligibility mid-2027; construction ~2031 per April 15 memo.",
@@ -121,25 +145,33 @@ export function buildBriefs(): Brief[] {
         state: "gap",
         title: "Promise",
         body: melSlip
-          ? `${melSlip.claim.note} Evidence: ${melSlip.claim.evidence.map((e) => e.excerpt).join(" · ")}`
+          ? `${melSlip.claim.note} Soft debt mass on Mel King cluster=${(debt.melKingClusterAttentionMass * 100).toFixed(1)}% of unnamed attention (not an award).`
           : "Mel King Academy Design collapsed on the capital map while Core path is live.",
       },
       kids: {
         state: "gap",
         title: "Kids",
-        body: `${melStudents} students, ${melLow}% low income, ${melHours} student-hours. Pure hours buries Mel King under Latin — blend lead is promise + equity + calendar.`,
+        body: `${melStudents} students, ${melLow}% low income, ${melHours} student-hours. Hours-alone buries Mel King at #${audit.sorts.studentHours.melKingRank ?? "—"}. ${melPareto?.insight ?? "Pareto + calendar keep it on the shortlist."}`,
       },
       meter: {
         state: "check",
         title: "Meter",
-        body: "SOI already claims obsolete systems. Do not staple a gas chart to the wrong McKinley address. ARP = roofs/windows/heat pumps — not boiler swaps. Live path is Core.",
+        body: `Fused need ${(
+          (melFuse?.posterior ?? 0) * 100
+        ).toFixed(0)}% with meter reliability muted by account-map confidence. SOI already claims obsolete systems — Core path, not a gas chart.`,
       },
       sources: [
         {
-          label: "Capital slip claim",
-          detail: melSlip
-            ? `claimId=${melSlip.claim.claimId} confidence=${melSlip.claim.confidence}`
-            : "see /api/slips",
+          label: "Counterfactual audit",
+          detail: `GET /api/audit — ${audit.verdict}`,
+        },
+        {
+          label: "Pareto explain",
+          detail: `GET /api/pareto?buildingId=${melId}`,
+        },
+        {
+          label: "Fused need",
+          detail: `GET /api/fuse?buildingId=${melId} claim=${melFuse?.claim.claimId}`,
         },
         {
           label: "SOI memo",
@@ -153,12 +185,70 @@ export function buildBriefs(): Brief[] {
         },
       ],
       computedFrom: [
-        "entity hub",
+        "pareto",
+        "counterfactual",
+        "promise-debt",
+        "fuse",
+        "calendar",
         "capital-slip",
-        "derived_school_buildings",
-        "public_capital_plan_fy25/27",
+        "entity hub",
       ],
-      claimIds: [melSlip?.claim.claimId, unnamed?.claim.claimId].filter(
+      claimIds: [
+        melSlip?.claim.claimId,
+        unnamed?.claim.claimId,
+        melFuse?.claim.claimId,
+        debt.claim.claimId,
+      ].filter(Boolean) as string[],
+    },
+    {
+      id: "why-rankers-fail",
+      kind: "district",
+      pin: true,
+      title: "Why single-axis rankers fail Boston schools",
+      kicker:
+        "Live counterfactual: same warehouse, five naive sorts, five different shortlists.",
+      summary: `${audit.verdict} Hours top-10 includes Mel King=${audit.sorts.studentHours.includesMelKing}; TechBoston=${audit.sorts.studentHours.includesTechBoston}. EUI sort Mel King rank=#${audit.sorts.eui.melKingRank ?? "—"}, TechBoston=#${audit.sorts.eui.techBostonRank ?? "—"}. Severity Mel=#${audit.sorts.severity.melKingRank ?? "—"}. Equity Mel=#${audit.sorts.equityHours.melKingRank ?? "—"}. ${audit.trapRisesOnEuiOrSeverity[0]?.reason ?? "Account-map gate blocks contaminated meter leadership."}`,
+      ask: "Stop shipping one score. Publish a Pareto shortlist + decision calendar + account-map holds — then name schools inside the $664.65M line.",
+      window: "Every ARP / capital shortlist draft until FY28 naming.",
+      students: districtStudents(),
+      studentHours: 0,
+      lowIncomePct: 68.3,
+      who: "BPS Capital Planning + Public Facilities + Budget",
+      whoDetail:
+        "Method change: replace the ranker with a non-dominated shortlist and a named promise-debt split.",
+      promise: {
+        state: "gap",
+        title: "Promise",
+        body: `Unnamed $${debt.unnamedTotal.toLocaleString("en-US")} still has no school list. Softmax attention puts Mel King cluster at ${(debt.melKingClusterAttentionMass * 100).toFixed(1)}% — attention, not appropriation (claim ${debt.claim.claimId}).`,
+      },
+      kids: {
+        state: "gap",
+        title: "Kids",
+        body: `Hours-alone top: ${audit.sorts.studentHours.top10
+          .slice(0, 3)
+          .map((t) => t.name)
+          .join(", ")}. That queue is not the MSBA calendar.`,
+      },
+      meter: {
+        state: "holds",
+        title: "Meter",
+        body:
+          audit.trapRisesOnEuiOrSeverity[0]?.reason ||
+          "Multi-account sites stay HOLD until PFD confirms the map.",
+      },
+      sources: [
+        { label: "Audit API", detail: "GET /api/audit" },
+        { label: "Pareto frontier", detail: "GET /api/pareto" },
+        { label: "Promise debt", detail: "GET /api/debt" },
+      ],
+      computedFrom: [
+        "counterfactual",
+        "pareto",
+        "promise-debt",
+        "account-map",
+        "calendar",
+      ],
+      claimIds: [debt.claim.claimId, unnamed?.claim.claimId].filter(
         Boolean,
       ) as string[],
     },

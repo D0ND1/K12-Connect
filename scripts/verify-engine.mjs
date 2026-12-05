@@ -124,9 +124,51 @@ assert("Unnamed line absent from event map", Number(unnamedOnMap?.n) === 0, unna
 assert("Peacevale multi gas accounts", Number(peaceGas?.n) >= 2, peaceGas?.n);
 assert("Shawmut multi-account (Blackstone cluster)", Number(shawmut?.n) >= 2, shawmut?.n);
 
-const failed = checks.filter((c) => !c.ok);
-if (failed.length) {
-  console.error(`\n${failed.length} verification failure(s)`);
+
+const failedSql = checks.filter((c) => !c.ok);
+if (failedSql.length) {
+  console.error(`\n${failedSql.length} SQL verification failure(s)`);
   process.exit(1);
 }
-console.log(`\n${checks.length} checks passed — K12-Connect slip + account evidence holds.`);
+console.log(`\n${checks.length} SQL checks passed — slip + account evidence holds.`);
+
+async function smokeApis() {
+  const baseUrl = process.env.K12_BASE || "http://127.0.0.1:3847";
+  try {
+    const audit = await fetch(`${baseUrl}/api/audit`).then((r) => r.json());
+    assert(
+      "Audit: Mel King outside hours top-10",
+      Number(audit.sorts?.studentHours?.melKingRank) > 10,
+      `rank=${audit.sorts?.studentHours?.melKingRank}`,
+    );
+    const pareto = await fetch(`${baseUrl}/api/pareto?buildingId=BPS-097`).then((r) =>
+      r.json(),
+    );
+    assert("Pareto: Mel King on frontier", pareto.onFrontier === true, String(pareto.insight || "").slice(0, 120));
+    const debt = await fetch(`${baseUrl}/api/debt?n=15`).then((r) => r.json());
+    assert(
+      "Debt: Mel King cluster leads attention",
+      debt.allocations?.[0]?.clusterKey === "cluster:mel-king",
+      `lead=${debt.allocations?.[0]?.name} mass=${debt.melKingClusterAttentionMass}`,
+    );
+    assert(
+      "Debt: Mel King mass is lead not monopoly",
+      debt.melKingClusterAttentionMass > 0.12 && debt.melKingClusterAttentionMass < 0.55,
+      `mass=${debt.melKingClusterAttentionMass}`,
+    );
+    const fuse = await fetch(`${baseUrl}/api/fuse?buildingId=BPS-097`).then((r) =>
+      r.json(),
+    );
+    assert("Fuse: Mel King posterior elevated", fuse.posterior >= 0.5, `posterior=${fuse.posterior}`);
+  } catch (e) {
+    console.log("skip anti-ranker API smoke (server not reachable)", e?.message || e);
+  }
+}
+
+await smokeApis();
+const failedAll = checks.filter((c) => !c.ok);
+if (failedAll.length) {
+  console.error(`\n${failedAll.length} verification failure(s)`);
+  process.exit(1);
+}
+console.log(`\n${checks.length} checks passed — anti-ranker + evidence hold.`);

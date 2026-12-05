@@ -20,31 +20,40 @@ This is not a chatbot and not another priority list. The UI is a brief desk. The
 | --- | --- |
 | Owner impact | Mel King’s December MSBA window, the $664.65M unnamed line, Dec 2 closures — each case ends in an ask a named desk can answer |
 | Real data | Live SQL over PUBLIC/DERIVED tables. Simulated stays labeled Trap |
-| Creativity | Opposite of a ranker: three lenses, account-map discipline, finished≠cut filter |
-| Government adoptability | Copyable brief + source citations + explicit who/window. No black-box score |
+| Creativity | Anti-ranker stack: Pareto shortlist, counterfactual audit, promise-debt soft allocation, reliability-weighted fusion |
+| Government adoptability | Copyable brief + claim IDs + explicit who/window. No single black-box score |
 
 ---
 
 ## Backend architecture
 
-Built like a facilities **master-data hub**, not a slideshow:
+Built like a facilities **master-data hub** with an anti-ranker decision layer:
 
 | Layer | What it does |
 | --- | --- |
 | **Entity hub** | Stable `BPS-*` IDs + aliases (McKinley → Mel King). Names/addresses are aliases, never keys. |
 | **Capital slip detector** | Matches schoolish titles across FY24–27 with token jaccard/containment. Classifies collapse / grow / vanish / status / unnamed. Probabilistic match **never invents a cut**. |
 | **Account map** | DOE-style meter↔asset matching with confidence tiers. Multi-account / shared-site → **HOLD**. `autoMergeAllowed: false` always. |
-| **Evidence claims** | Every slip/meter finding gets `claimId` + sourceClass + table + rule (sha1). Resolve via `/api/evidence?claimId=`. |
-| **Warehouse** | Materializes `k12_buildings`, `k12_slips`, `k12_account_maps` into `k12_warehouse.sqlite` (`GET/POST /api/rebuild`). |
+| **Decision calendar** | MSBA / FY28 / closure windows as a first-class urgency axis — not a footnote. |
+| **Pareto frontier** | Non-domination on (student-hours ↑, equity-hours ↑, calendar ↑). Frontier = shortlist, **not a rank**. |
+| **Counterfactual audit** | Re-sorts under hours / severity / equity / EUI / income and proves who each naive sort funds — and who it misses. |
+| **Promise-debt** | Softmax attention mass over the unnamed `$664.65M` line. Portfolio debt under uncertainty — **not an appropriation**. |
+| **Evidence fusion** | Reliability-weighted Bayesian-lite posterior. Meter reliability = account-map confidence. Value-of-information flag when mapping would move the fused need. |
+| **Evidence claims** | Every slip/meter/debt/fuse finding gets `claimId` + sourceClass + table + rule (sha1). |
+| **Warehouse** | Materializes `k12_buildings`, `k12_slips`, `k12_account_maps` into `k12_warehouse.sqlite`. |
 
-Research anchors: UK DfE education estates property model (site/building IDs), DOE Energy Data Management Guide (meter-to-asset + shared-meter flags), MDM practice (meaningless keys; never auto-merge ambiguous matches).
+Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA-style non-domination), equity+condition capital methods, Bayesian fusion under conflicting evidence, UK DfE estates property model, DOE Energy Data Management Guide, MDM (meaningless keys; never auto-merge).
 
 ## Backend (real)
 
 | Endpoint | What it does |
 | --- | --- |
 | `GET /api/health` | DB ping + building count |
-| `GET /api/overview` | District snapshot + top hours + promise gap ids |
+| `GET /api/overview` | District snapshot + anti-ranker summary (frontier, audit, debt, fused need) |
+| `GET /api/audit` | Counterfactual shortlists under five naive sorts + verdict |
+| `GET /api/pareto` | 3-objective Pareto frontier (`?buildingId=` explains one school) |
+| `GET /api/debt` | Softmax promise-debt attention over the unnamed line |
+| `GET /api/fuse?buildingId=` | Reliability-weighted fused need + VoI on account map |
 | `GET /api/student-hours` | Ranked board: enrollment × severity |
 | `GET /api/promise` | Mel King trajectory FY25→FY27, unnamed line, Blackstone placeholder, finished filter |
 | `GET /api/meter?buildingId=` | BERDO EUI + live account cluster confidence |
@@ -65,11 +74,11 @@ Engine code: `lib/backend/*`. Source DB: `data/schools/schools.sqlite`. Warehous
 
 ## Demo (3 minutes)
 
-1. Mel King (Blend lead) — Promise → Kids → Meter  
-2. Student-hours board / Latin — math without burying Mel King  
-3. Blackstone — meter + $500k placeholder  
-4. `$664.65M` — district promise support  
-5. Optional trap: TechBoston / Peacevale multi-account  
+1. **Why rankers fail** — `/api/audit` shows Mel King outside hours top-10 while the MSBA window is live  
+2. Mel King blend — Pareto + calendar + fused need + promise-debt mass  
+3. Student-hours board / Latin — useful math that still does not lead  
+4. Blackstone — meter + $500k placeholder  
+5. Optional trap: TechBoston / Peacevale multi-account HOLD  
 
 Script: [`DEMO.md`](./DEMO.md).
 
