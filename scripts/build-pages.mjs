@@ -3,7 +3,7 @@
  * Pages cannot run SQLite, so this bakes the same API payloads the Roland UI reads.
  * Landing page is Roland's full-bleed map — school health is school.html.
  */
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { boardForUi, buildBriefs, productMeta } from "../lib/backend/briefs.ts";
@@ -83,6 +83,12 @@ mkdirSync(join(site, "desk"), { recursive: true });
 cpSync(join(root, "pages-static", "desk.html"), join(site, "desk", "index.html"));
 cpSync(join(root, "pages-static", "desk.css"), join(site, "desk", "desk.css"));
 cpSync(join(root, "pages-static", "desk.js"), join(site, "desk", "desk.js"));
+
+const trailerSrc = join(root, "docs", "trailer", "k12-connect-trailer.mp4");
+if (existsSync(trailerSrc)) {
+  mkdirSync(join(site, "trailer"), { recursive: true });
+  cpSync(trailerSrc, join(site, "trailer", "k12-connect-trailer.mp4"));
+}
 
 writeFileSync(join(site, ".nojekyll"), "");
 const pagesBase = "/K12-Connect/";

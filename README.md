@@ -2,7 +2,7 @@
 
 Building health and the capital desk for Boston Public Schools, from one set of records.
 
-**[Open the live site](https://d0nd1.github.io/K12-Connect/)**
+**[Open the live site](https://d0nd1.github.io/K12-Connect/)** · **[Watch the trailer](https://d0nd1.github.io/K12-Connect/trailer/k12-connect-trailer.mp4)**
 
 ## The two views
 
