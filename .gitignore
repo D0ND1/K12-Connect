@@ -47,3 +47,7 @@ data/schools/k12_warehouse.sqlite
 data/schools/k12_warehouse.sqlite-*
 data/schools/k12_warehouse.seed.sqlite
 data/schools/k12_warehouse.seed.sqlite-*
+
+# local visual QA
+.visual-audit/
+.visual-audit*.png
