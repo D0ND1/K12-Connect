@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>School health</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="status-bar" id="status-bar">
+    <label class="data-toggle" for="live-toggle">
+      <input type="checkbox" role="switch" id="live-toggle" aria-describedby="data-status">
+      <span class="switch" aria-hidden="true"></span>
+      <span class="toggle-label" id="toggle-label">Demo data</span>
+    </label>
+    <p id="data-status" class="data-status" aria-live="polite"></p>
+  </div>
+  <main class="page">
+    <div class="chrome">
+      <a href="index.html" class="back-button back-btn" id="back-button">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        Back
+      </a>
+    </div>
+    <section id="hero"></section>
+    <section class="repairs" aria-labelledby="repairs-heading">
+      <h2 id="repairs-heading">Fixes in progress</h2>
+      <div id="project-list" class="project-list"></div>
+    </section>
+    <section class="surplus" aria-labelledby="surplus-heading">
+      <h2 id="surplus-heading">Where should the surplus go?</h2>
+      <div id="surplus-root"></div>
+    </section>
+    <p id="note" class="note"></p>
+  </main>
+  <dialog id="score-dialog" class="score-dialog" aria-labelledby="score-dialog-title">
+    <div id="score-sheet" class="sheet"></div>
+  </dialog>
+  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-dialog-title">
+    <div id="info-sheet" class="sheet"></div>
+  </dialog>
+  <script src="campuses.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

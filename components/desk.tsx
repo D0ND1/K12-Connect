@@ -602,7 +602,7 @@ export function Desk() {
   );
 }
 
-function ShellNav({ current }: { current: "health" | "desk" }) {
+function ShellNav({ current }: { current: "map" | "desk" | "integrity" }) {
   return (
     <nav className="k12-top-nav" aria-label="K12-Connect">
       <a className="k12-nav-brand" href="/prototype/index.html">
@@ -611,14 +611,19 @@ function ShellNav({ current }: { current: "health" | "desk" }) {
       <div className="k12-nav-links">
         <a
           href="/prototype/index.html"
-          aria-current={current === "health" ? "page" : undefined}
+          aria-current={current === "map" ? "page" : undefined}
         >
-          School health
+          Map
         </a>
         <a href="/desk" aria-current={current === "desk" ? "page" : undefined}>
           Capital desk
         </a>
-        <a href="/prototype/integrity.html">Data integrity</a>
+        <a
+          href="/prototype/integrity.html"
+          aria-current={current === "integrity" ? "page" : undefined}
+        >
+          Data integrity
+        </a>
       </div>
     </nav>
   );

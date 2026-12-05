@@ -1,4 +1,224 @@
-/* K12-Connect · Roland school-health UX, live-wired to /api/* */
+// Demo data. Lantern Grove School is an invented K-12 campus.
+// LIVE_TOGGLE_KEY is declared in campuses.js (loaded first).
+const DEMO_SCHOOL = {
+  district: "Newton Public Schools",
+  name: "Lantern Grove School",
+  grades: "Grades K–12",
+  label: "Doing great",
+  score: 4,
+  outOf: 5,
+  emoji: "😄",
+  note: "Demo data. Lantern Grove School is an invented K–12 campus in Newton Public Schools.",
+};
+
+const DEMO_PROJECTS = [
+  {
+    name: "Upper school roof replacement",
+    contractor: "Hemlock Roofing Co.",
+    contractorEmail: "hemlock.roofing@demo.k12connect.example",
+    boardMember: "Alicia Nguyen",
+    boardEmail: "alicia.nguyen@demo.k12connect.example",
+    emoji: "🏠",
+    color: "#ef6a32",
+    tint: "#ffe1d2",
+    milestones: [
+      { name: "Site and safety setup", done: true },
+      { name: "Tear-off of the old membrane", done: true },
+      { name: "Deck repairs", done: true },
+      { name: "New insulation", done: true },
+      { name: "Underlayment and vapor barrier", done: true },
+      { name: "New roof membrane", done: true },
+      { name: "Flashings and edge metal", done: true },
+      { name: "Drainage and overflow drains", done: false },
+      { name: "Final inspection", done: false },
+      { name: "Punch list and closeout", done: false },
+    ],
+  },
+  {
+    name: "Campus HVAC upgrade",
+    contractor: "Bay State Climate Systems",
+    contractorEmail: "baystate.climate@demo.k12connect.example",
+    boardMember: "David Okonkwo",
+    boardEmail: "david.okonkwo@demo.k12connect.example",
+    emoji: "🌬️",
+    color: "#3b82f6",
+    tint: "#dceaff",
+    milestones: [
+      { name: "Design and permits", done: true },
+      { name: "Equipment ordered", done: true },
+      { name: "Temporary cooling plan", done: true },
+      { name: "Main office units swapped", done: true },
+      { name: "Upper school wing started", done: true },
+      { name: "Lower school wing", done: false },
+      { name: "Gym and cafeteria units", done: false },
+      { name: "Controls and sensors", done: false },
+      { name: "Test and balance", done: false },
+      { name: "Filter and training handover", done: false },
+      { name: "Commissioning", done: false },
+      { name: "Final inspection", done: false },
+    ],
+  },
+  {
+    name: "Lower school playground",
+    contractor: "Playwell New England",
+    contractorEmail: "playwell.newengland@demo.k12connect.example",
+    boardMember: "Priya Shah",
+    boardEmail: "priya.shah@demo.k12connect.example",
+    emoji: "🛝",
+    color: "#12a36a",
+    tint: "#d8f8e8",
+    milestones: [
+      { name: "Site prep and safety fencing", done: true },
+      { name: "Old equipment removed", done: true },
+      { name: "New play structure installed", done: true },
+      { name: "Safety surfacing poured", done: true },
+      { name: "Fencing and benches", done: true },
+      { name: "Final inspection and opening", done: false },
+    ],
+  },
+  {
+    name: "Gym floor refinishing",
+    contractor: "Court & Grain Athletics",
+    contractorEmail: "court.grain@demo.k12connect.example",
+    boardMember: "Jonah Ellis",
+    boardEmail: "jonah.ellis@demo.k12connect.example",
+    emoji: "🏀",
+    color: "#f43f7a",
+    tint: "#ffe0ea",
+    milestones: [
+      { name: "Floor inspected and mapped", done: true },
+      { name: "Bleachers rolled back and area prepped", done: true },
+      { name: "Sanding", done: false },
+      { name: "First recoating", done: false },
+      { name: "Second recoating", done: false },
+      { name: "Game lines and logos", done: false },
+      { name: "Cure time", done: false },
+      { name: "Reinstall equipment and reopen", done: false },
+    ],
+  },
+  {
+    name: "Science lab renovation",
+    contractor: "LabLine Fit-Out",
+    contractorEmail: "labline.fitout@demo.k12connect.example",
+    boardMember: "Marisol Vega",
+    boardEmail: "marisol.vega@demo.k12connect.example",
+    emoji: "🔬",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    milestones: [
+      { name: "Demo and abatement", done: true },
+      { name: "New casework delivered", done: true },
+      { name: "Utilities rough-in", done: true },
+      { name: "Fume hoods set", done: true },
+      { name: "Finishes and flooring", done: false },
+      { name: "Safety fixtures and eyewash", done: false },
+      { name: "Furnishings and stools", done: false },
+      { name: "Inspection and punch list", done: false },
+    ],
+  },
+];
+
+const DEMO_SURPLUS_AMOUNT = 120000;
+const DEMO_VOTE_KEY = "lantern-grove-surplus-vote";
+
+const DEMO_SURPLUS_CHOICES = [
+  {
+    id: "shade",
+    name: "Playground shade sails",
+    cost: 28000,
+    emoji: "⛱️",
+    color: "#12a36a",
+    tint: "#d8f8e8",
+    votes: { student: 24, parent: 11, staff: 3 },
+  },
+  {
+    id: "nook",
+    name: "Library reading nook",
+    cost: 18500,
+    emoji: "📚",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    votes: { student: 16, parent: 19, staff: 7 },
+  },
+  {
+    id: "sound",
+    name: "Cafeteria quiet panels",
+    cost: 42000,
+    emoji: "🍽️",
+    color: "#ef6a32",
+    tint: "#ffe1d2",
+    votes: { student: 8, parent: 21, staff: 14 },
+  },
+  {
+    id: "lights",
+    name: "Walkway lights and bike racks",
+    cost: 15000,
+    emoji: "🚲",
+    color: "#3b82f6",
+    tint: "#dceaff",
+    votes: { student: 13, parent: 9, staff: 6 },
+  },
+  {
+    id: "kits",
+    name: "Science starter kits",
+    cost: 22400,
+    emoji: "🔬",
+    color: "#f43f7a",
+    tint: "#ffe0ea",
+    votes: { student: 18, parent: 14, staff: 10 },
+  },
+];
+
+const DEMO_SCORE_FACTORS = [
+  {
+    id: "air",
+    name: "Air quality during construction",
+    emoji: "🍃",
+    color: "#0f9f6e",
+    tint: "#d8f8e8",
+    weightPercent: 40,
+    score: 5,
+    value: "AQI 42",
+    detail: "In classrooms beside the work",
+    rule: "AQI 0–50 scores 5",
+  },
+  {
+    id: "hours",
+    name: "Hours of school time lost",
+    emoji: "⏱️",
+    color: "#ef6a32",
+    tint: "#ffe1d2",
+    weightPercent: 25,
+    score: 3,
+    value: "28 hours",
+    detail: "Class time lost to repairs this term",
+    rule: "21–35 hours scores 3",
+  },
+  {
+    id: "noise",
+    name: "Noise level during construction",
+    emoji: "🔊",
+    color: "#3b82f6",
+    tint: "#dceaff",
+    weightPercent: 20,
+    score: 4,
+    value: "61 dB",
+    detail: "Typical level in nearby classrooms",
+    rule: "55–64 dB scores 4",
+  },
+  {
+    id: "students",
+    name: "Students affected",
+    emoji: "🎒",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    weightPercent: 15,
+    score: 3,
+    value: "180 of 800",
+    detail: "22.5% of enrolled students",
+    rule: "21–35% affected scores 3",
+  },
+];
 
 const PROJECT_PALETTE = [
   { emoji: "🏠", color: "#ef6a32", tint: "#ffe1d2" },
@@ -19,183 +239,56 @@ const CONDITION_SCORE = {
   replace: 1,
 };
 
-let school = {
-  id: null,
-  district: "Boston Public Schools",
-  name: "Loading…",
-  grades: "",
-  label: "…",
-  score: 0,
-  outOf: 5,
-  emoji: "⏳",
-  note: "Loading live Boston school ledgers…",
-};
-
-let projects = [];
-let surplusChoices = [];
-let scoreFactors = [];
-let SURPLUS_AMOUNT = 0;
-let VOTE_KEY = "k12-connect-surplus-vote";
-let liveRoster = [];
-let liveDesk = null;
-let schoolMap = null;
-let pinLayer = null;
-
-const STAR_COLOR = {
-  5: "#12a36a",
-  4: "#3b82f6",
-  3: "#e2a325",
-  2: "#ef6a32",
-  1: "#c2410c",
-};
-
-function starColor(stars) {
-  return STAR_COLOR[stars] || STAR_COLOR[3];
-}
-
-function starsFor(building) {
-  const factors = buildScoreFactors(building, null);
-  const hundredths = factors.reduce(function (sum, factor) {
-    return sum + factor.score * factor.weightPercent;
-  }, 0);
-  return Math.max(1, Math.min(5, Math.round(hundredths / 100)));
-}
-
-function renderLegend() {
-  const ul = document.getElementById("map-legend");
-  if (!ul) return;
-  const items = [
-    [5, "Doing great"],
-    [4, "Holding steady"],
-    [3, "Needs attention"],
-    [2, "Urgent gaps"],
-    [1, "Critical gaps"],
-  ];
-  ul.replaceChildren();
-  items.forEach(function (item) {
-    const li = document.createElement("li");
-    const sw = document.createElement("span");
-    sw.className = "map-swatch";
-    sw.style.background = starColor(item[0]);
-    li.append(sw, document.createTextNode(item[1]));
-    ul.append(li);
-  });
-}
-
-function ensureMap() {
-  if (schoolMap) return schoolMap;
-  if (typeof L === "undefined") return null;
-  const el = document.getElementById("school-map");
-  if (!el) return null;
-  schoolMap = L.map(el, {
-    scrollWheelZoom: false,
-    zoomControl: true,
-  }).setView([42.33, -71.07], 12);
-  const esri = {
-    attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
-    maxZoom: 16,
-  };
-  L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    esri
-  ).addTo(schoolMap);
-  L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-    { attribution: esri.attribution, maxZoom: 16, pane: "overlayPane" }
-  ).addTo(schoolMap);
-  pinLayer = L.layerGroup().addTo(schoolMap);
-  return schoolMap;
-}
-
-function openSchool(id, fitMap) {
-  const next = liveRoster.find(function (b) {
-    return b.id === id;
-  });
-  if (!next || !liveDesk) return;
-  const select = document.getElementById("school-select");
-  if (select) select.value = next.id;
-  const url = new URL(window.location.href);
-  url.searchParams.set("school", next.id);
-  window.history.replaceState({}, "", url);
-  fetch("/api/fuse?buildingId=" + encodeURIComponent(next.id))
-    .then(function (r) {
-      return r.ok ? r.json() : null;
-    })
-    .then(function (fuse) {
-      renderSchool(next, fuse, liveDesk);
-      renderMap(liveRoster, next.id, fitMap);
-    })
-    .catch(function () {
-      renderSchool(next, null, liveDesk);
-      renderMap(liveRoster, next.id, fitMap);
-    });
-}
-
-function renderMap(buildings, selectedId, fit) {
-  renderLegend();
-  const map = ensureMap();
-  const host = document.getElementById("school-map");
-  if (!map || !pinLayer) {
-    if (host && !host.textContent) {
-      host.textContent = "Map could not load. The school card below still works.";
-    }
-    return;
-  }
-  pinLayer.clearLayers();
-  const bounds = [];
-  buildings.forEach(function (b) {
-    if (b.lat == null || b.lon == null) return;
-    const selected = b.id === selectedId;
-    const stars = starsFor(b);
-    const size = selected ? 22 : 14;
-    const icon = L.divIcon({
-      className: "",
-      html:
-        '<span class="pin' +
-        (selected ? " is-selected" : "") +
-        '" style="background:' +
-        starColor(stars) +
-        ";width:" +
-        size +
-        "px;height:" +
-        size +
-        'px"></span>',
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
-    });
-    const marker = L.marker([b.lat, b.lon], {
-      icon: icon,
-      title: b.name + " · " + healthLabel(stars),
-      zIndexOffset: selected ? 500 : 0,
-    });
-    marker.on("click", function () {
-      openSchool(b.id, false);
-    });
-    marker.addTo(pinLayer);
-    bounds.push([b.lat, b.lon]);
-  });
-  if (fit !== false && bounds.length) {
-    map.fitBounds(bounds, { padding: [28, 28], maxZoom: 13 });
-  }
-  window.setTimeout(function () {
-    map.invalidateSize();
-  }, 60);
-}
-
-let ballot = { role: null, choice: null };
-let voteMessage = "";
-let voteAlert = false;
-
 const voterRoles = [
   { id: "student", label: "Student" },
   { id: "parent", label: "Parent" },
   { id: "staff", label: "Staff" },
 ];
 
+let school = cloneData(DEMO_SCHOOL);
+let projects = DEMO_PROJECTS.map(projectWithPercent);
+let surplusChoices = cloneData(DEMO_SURPLUS_CHOICES);
+let scoreFactors = cloneData(DEMO_SCORE_FACTORS);
+let SURPLUS_AMOUNT = DEMO_SURPLUS_AMOUNT;
+let VOTE_KEY = DEMO_VOTE_KEY;
+let usingLive = false;
+let liveRoster = [];
+let liveDesk = null;
+let liveRequest = 0;
+let ballot = { role: null, choice: null };
+let voteMessage = "";
+let voteAlert = false;
+let dialogsWired = false;
+let openInfoName = null;
+
+function cloneData(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
 function clampPercent(value) {
   const rounded = Math.round(Number(value));
   if (Number.isNaN(rounded)) return 0;
   return Math.min(100, Math.max(0, rounded));
+}
+
+function milestoneStats(milestones) {
+  const total = milestones && milestones.length ? milestones.length : 0;
+  const done = total
+    ? milestones.filter(function (step) {
+        return step.done;
+      }).length
+    : 0;
+  return { done: done, total: total, percent: total ? clampPercent((done / total) * 100) : 0 };
+}
+
+function projectWithPercent(project) {
+  const copy = cloneData(project);
+  if (copy.milestones && copy.milestones.length) {
+    copy.percent = milestoneStats(copy.milestones).percent;
+  } else {
+    copy.percent = clampPercent(copy.percent);
+  }
+  return copy;
 }
 
 function element(tag, className, text) {
@@ -209,196 +302,277 @@ function money(value) {
   return "$" + Number(value).toLocaleString("en-US");
 }
 
-function conditionScore(label) {
-  if (!label) return 3;
-  const key = String(label).toLowerCase().trim();
-  return CONDITION_SCORE[key] || 3;
-}
-
-function healthLabel(stars) {
-  if (stars >= 5) return "Doing great";
-  if (stars === 4) return "Holding steady";
-  if (stars === 3) return "Needs attention";
-  if (stars === 2) return "Urgent gaps";
-  return "Critical gaps";
-}
-
-function healthEmoji(stars) {
-  if (stars >= 5) return "😄";
-  if (stars === 4) return "🙂";
-  if (stars === 3) return "😐";
-  if (stars === 2) return "😟";
-  return "😣";
-}
-
-function hoursLostScore(studentHours) {
-  // Proxy: higher severity-weighted hours ⇒ more learning time at risk
-  if (studentHours <= 400) return 5;
-  if (studentHours <= 900) return 4;
-  if (studentHours <= 1600) return 3;
-  if (studentHours <= 3000) return 2;
-  return 1;
-}
-
-function hoursLostValue(studentHours) {
-  return Math.round(studentHours / 20) + " hours";
-}
-
-function affectedScore(severity, students) {
-  if (severity <= 1) return 5;
-  if (severity === 2) return 4;
-  if (severity === 3) return 3;
-  return students >= 500 ? 1 : 2;
-}
-
-function buildScoreFactors(building, fuse) {
-  const air = conditionScore(building.airQuality2016);
-  const hours = hoursLostScore(building.studentHours || 0);
-  const plant = Math.min(
-    conditionScore(building.boilers2016),
-    conditionScore(building.ventilation2016),
-  );
-  const affected = affectedScore(building.severity || 1, building.students2026 || 0);
-  const eui = building.siteEui2023;
-  return [
-    {
-      id: "air",
-      name: "Air quality (BuildBPS 2016)",
-      emoji: "🍃",
-      color: "#0f9f6e",
-      tint: "#d8f8e8",
-      weightPercent: 40,
-      score: air,
-      value: building.airQuality2016 || "Unknown",
-      detail: "SMMA air quality label on this campus",
-      rule: "Good/Adequate→5–4 · Fair/Moderate→3 · Poor→2 · Deficient→1",
-    },
-    {
-      id: "hours",
-      name: "Student-hours at risk",
-      emoji: "⏱️",
-      color: "#ef6a32",
-      tint: "#ffe1d2",
-      weightPercent: 25,
-      score: hours,
-      value: hoursLostValue(building.studentHours || 0),
-      detail:
-        (building.students2026 || 0).toLocaleString("en-US") +
-        " students × severity " +
-        (building.severity || 1),
-      rule: "Enrollment × system severity → risk bands (lower is healthier)",
-    },
-    {
-      id: "noise",
-      name: "Plant & ventilation stress",
-      emoji: "🔊",
-      color: "#3b82f6",
-      tint: "#dceaff",
-      weightPercent: 20,
-      score: plant,
-      value:
-        "Boilers " +
-        (building.boilers2016 || "—") +
-        " · Vent " +
-        (building.ventilation2016 || "—"),
-      detail:
-        eui != null
-          ? "Site EUI " + eui + (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "")
-          : "No BERDO EUI on file",
-      rule: "Boilers/vent Good→5 … Replace/Deficient→1",
-    },
-    {
-      id: "students",
-      name: "Students affected",
-      emoji: "🎒",
-      color: "#7c5cfc",
-      tint: "#e6e0ff",
-      weightPercent: 15,
-      score: affected,
-      value:
-        (building.students2026 || 0).toLocaleString("en-US") +
-        " enrolled" +
-        (building.lowIncomePct != null ? " · " + building.lowIncomePct + "% low income" : ""),
-      detail: building.neighborhood || "Boston",
-      rule: "Higher severity + larger campus ⇒ lower sub-score",
-    },
-  ];
-}
-
-function factorHundredths(factor) {
-  return factor.score * factor.weightPercent;
-}
-
-function healthSummary() {
-  const hundredths = scoreFactors.reduce(function (sum, factor) {
-    return sum + factorHundredths(factor);
-  }, 0);
-  return {
-    hundredths: hundredths,
-    stars: Math.round(hundredths / 100),
-    outOf: 5,
+function seedRand(id) {
+  var h = 2166136261;
+  var str = String(id || "demo");
+  for (var i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return function rand() {
+    h = Math.imul(h ^ (h >>> 16), 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 3266489917);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
   };
 }
 
-function projectsForBuilding(buildingId, desk) {
-  const related = []
-    .concat(desk.lanes.collapse || [], desk.lanes.grow || [])
-    .filter(function (item) {
-      return item.buildingId === buildingId || (item.campusIds || []).includes(buildingId);
-    });
-
-  const pool = related.length
-    ? related
-    : []
-        .concat(desk.lanes.collapse || [], desk.lanes.grow || [])
-        .slice(0, 5);
-
-  return pool.slice(0, 5).map(function (item, index) {
-    const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
-    const from = item.moneyFrom || 0;
-    const to = item.moneyTo || 0;
-    let percent = 35;
-    if (item.lane === "collapse" && from > 0) {
-      percent = clampPercent(100 - Math.abs(item.deltaPct || 90));
-    } else if (item.lane === "grow" && to > 0) {
-      percent = clampPercent(Math.min(85, 20 + to / 5_000_000));
-    }
-    return {
-      name: item.title,
-      percent: percent,
-      contractor: item.who || "BPS Capital / PFD",
-      boardMember: item.window || "Public capital window",
-      emoji: palette.emoji,
-      color: palette.color,
-      tint: palette.tint,
-    };
-  });
+function pickSeeded(rand, list) {
+  return list[Math.floor(rand() * list.length) % list.length];
 }
 
-function surplusFromDebt(desk) {
-  const debt = (desk.lanes.debt || []).slice(0, 5);
-  const amount = desk.stats && desk.stats.unnamedTotal ? desk.stats.unnamedTotal : 664650000;
-  // Display a community "surplus attention" slice of the unnamed line
-  const slice = Math.round(amount * 0.00018); // ~$120k scale for the ballot UX
-  const choices = debt.map(function (item, index) {
-    const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
-    const mass = item.priority ? item.priority / 200 : 0.2;
-    const base = Math.max(4, Math.round(mass * 40));
-    return {
-      id: item.buildingId || item.id,
-      name: item.title,
-      cost: Math.round((item.moneyTo || slice) * 0.0002) || 18000 + index * 2500,
-      emoji: palette.emoji,
-      color: palette.color,
-      tint: palette.tint,
+function factorsForStars(stars, rand) {
+  var presets = {
+    5: [5, 5, 5, 5],
+    4: [5, 3, 4, 3],
+    3: [3, 3, 3, 3],
+    2: [2, 2, 2, 2],
+    1: [1, 1, 2, 1],
+  };
+  var scores = presets[stars] || presets[4];
+  var airVal = [55, 48, 42, 38, 31][scores[0] - 1] - Math.floor(rand() * 5);
+  var hoursVal = [48, 36, 28, 18, 8][scores[1] - 1] + Math.floor(rand() * 4);
+  var noiseVal = [78, 70, 61, 54, 46][scores[2] - 1] + Math.floor(rand() * 3);
+  var studentsVal = [45, 32, 22, 12, 6][scores[3] - 1];
+  var enrolled = 400 + Math.floor(rand() * 1600);
+  var affected = Math.round((studentsVal / 100) * enrolled);
+  return [
+    { id: "air", name: "Air quality during construction", emoji: "🍃", color: "#0f9f6e", tint: "#d8f8e8", weightPercent: 40, score: scores[0], value: "AQI " + airVal, detail: "In classrooms beside the work", rule: "AQI 0–50 scores 5" },
+    { id: "hours", name: "Hours of school time lost", emoji: "⏱️", color: "#ef6a32", tint: "#ffe1d2", weightPercent: 25, score: scores[1], value: hoursVal + " hours", detail: "Class time lost to repairs this term", rule: "21–35 hours scores 3" },
+    { id: "noise", name: "Noise level during construction", emoji: "🔊", color: "#3b82f6", tint: "#dceaff", weightPercent: 20, score: scores[2], value: noiseVal + " dB", detail: "Typical level in nearby classrooms", rule: "55–64 dB scores 4" },
+    { id: "students", name: "Students affected", emoji: "🎒", color: "#7c5cfc", tint: "#e6e0ff", weightPercent: 15, score: scores[3], value: affected + " of " + enrolled, detail: (Math.round((affected / enrolled) * 1000) / 10) + "% of enrolled students", rule: "21–35% affected scores 3" },
+  ];
+}
+
+var DEMO_PROJECT_TEMPLATES = [
+  { name: "Roof replacement", emoji: "🏠", color: "#ef6a32", tint: "#ffe1d2", steps: ["Site and safety setup", "Tear-off of the old membrane", "Deck repairs", "New insulation", "Underlayment and vapor barrier", "New roof membrane", "Flashings and edge metal", "Drainage and overflow drains", "Final inspection", "Punch list and closeout"] },
+  { name: "HVAC upgrade", emoji: "🌬️", color: "#3b82f6", tint: "#dceaff", steps: ["Design and permits", "Equipment ordered", "Temporary cooling plan", "Main office units swapped", "Upper wing started", "Lower wing", "Gym and cafeteria units", "Controls and sensors", "Test and balance", "Commissioning"] },
+  { name: "Playground renewal", emoji: "🛝", color: "#12a36a", tint: "#d8f8e8", steps: ["Site prep and safety fencing", "Old equipment removed", "New play structure installed", "Safety surfacing poured", "Fencing and benches", "Final inspection and opening"] },
+  { name: "Gym floor refinishing", emoji: "🏀", color: "#f43f7a", tint: "#ffe0ea", steps: ["Floor inspected and mapped", "Area prepped", "Sanding", "First recoating", "Second recoating", "Game lines and logos", "Cure time", "Reopen"] },
+  { name: "Science lab renovation", emoji: "🔬", color: "#7c5cfc", tint: "#e6e0ff", steps: ["Demo and abatement", "New casework delivered", "Utilities rough-in", "Fume hoods set", "Finishes and flooring", "Safety fixtures", "Furnishings", "Inspection"] },
+  { name: "Window replacement", emoji: "🪟", color: "#0ea5a0", tint: "#d7f6f3", steps: ["Survey and measurements", "Frames ordered", "Classroom wing started", "Hallway windows", "Seal and flash", "Final inspection"] },
+  { name: "Accessibility upgrades", emoji: "♿", color: "#7c5cfc", tint: "#e6e0ff", steps: ["Entry ramp design", "Door operators", "Restroom stalls", "Signage and wayfinding", "Inspection"] },
+  { name: "Cafeteria renovation", emoji: "🍽️", color: "#ef6a32", tint: "#ffe1d2", steps: ["Kitchen shut-down plan", "Serving line demo", "New equipment set", "Flooring and paint", "Health inspection", "Reopen"] },
+];
+
+var DEMO_CONTRACTORS = [
+  { name: "Hemlock Roofing Co.", email: "hemlock.roofing@demo.k12connect.example" },
+  { name: "Bay State Climate Systems", email: "baystate.climate@demo.k12connect.example" },
+  { name: "Playwell New England", email: "playwell.newengland@demo.k12connect.example" },
+  { name: "Court & Grain Athletics", email: "court.grain@demo.k12connect.example" },
+  { name: "LabLine Fit-Out", email: "labline.fitout@demo.k12connect.example" },
+  { name: "Harbor Glass & Sash", email: "harbor.glass@demo.k12connect.example" },
+  { name: "All Access Builders", email: "allaccess.builders@demo.k12connect.example" },
+  { name: "Commons Kitchen Works", email: "commons.kitchen@demo.k12connect.example" },
+];
+
+var DEMO_BOARD = [
+  { name: "Alicia Nguyen", email: "alicia.nguyen@demo.k12connect.example" },
+  { name: "David Okonkwo", email: "david.okonkwo@demo.k12connect.example" },
+  { name: "Priya Shah", email: "priya.shah@demo.k12connect.example" },
+  { name: "Jonah Ellis", email: "jonah.ellis@demo.k12connect.example" },
+  { name: "Marisol Vega", email: "marisol.vega@demo.k12connect.example" },
+  { name: "Helen Park", email: "helen.park@demo.k12connect.example" },
+  { name: "Marcus Bell", email: "marcus.bell@demo.k12connect.example" },
+];
+
+var DEMO_VOTE_TEMPLATES = [
+  { id: "shade", name: "Playground shade sails", emoji: "⛱️", color: "#12a36a", tint: "#d8f8e8", cost: 28000 },
+  { id: "nook", name: "Library reading nook", emoji: "📚", color: "#7c5cfc", tint: "#e6e0ff", cost: 18500 },
+  { id: "sound", name: "Cafeteria quiet panels", emoji: "🍽️", color: "#ef6a32", tint: "#ffe1d2", cost: 42000 },
+  { id: "lights", name: "Walkway lights and bike racks", emoji: "🚲", color: "#3b82f6", tint: "#dceaff", cost: 15000 },
+  { id: "kits", name: "Science starter kits", emoji: "🔬", color: "#f43f7a", tint: "#ffe0ea", cost: 22400 },
+  { id: "garden", name: "School garden beds", emoji: "🌱", color: "#12a36a", tint: "#d8f8e8", cost: 12000 },
+  { id: "music", name: "Practice-room sound doors", emoji: "🎵", color: "#7c5cfc", tint: "#e6e0ff", cost: 26000 },
+];
+
+function seededProjects(campusId, rand) {
+  var count = 3 + Math.floor(rand() * 3); // 3-5
+  var used = {};
+  var out = [];
+  while (out.length < count) {
+    var tmpl = DEMO_PROJECT_TEMPLATES[Math.floor(rand() * DEMO_PROJECT_TEMPLATES.length)];
+    if (used[tmpl.name]) continue;
+    used[tmpl.name] = true;
+    var doneCount = 1 + Math.floor(rand() * Math.max(1, tmpl.steps.length - 1));
+    if (doneCount >= tmpl.steps.length) doneCount = tmpl.steps.length - 1;
+    var contractor = pickSeeded(rand, DEMO_CONTRACTORS);
+    var board = pickSeeded(rand, DEMO_BOARD);
+    out.push({
+      name: tmpl.name,
+      contractor: contractor.name,
+      contractorEmail: contractor.email,
+      boardMember: board.name,
+      boardEmail: board.email,
+      emoji: tmpl.emoji,
+      color: tmpl.color,
+      tint: tmpl.tint,
+      milestones: tmpl.steps.map(function (step, index) {
+        return { name: step, done: index < doneCount };
+      }),
+    });
+  }
+  return out.map(projectWithPercent);
+}
+
+function seededVotes(campusId, rand) {
+  var used = {};
+  var choices = [];
+  while (choices.length < 5) {
+    var tmpl = DEMO_VOTE_TEMPLATES[Math.floor(rand() * DEMO_VOTE_TEMPLATES.length)];
+    if (used[tmpl.id]) continue;
+    used[tmpl.id] = true;
+    choices.push({
+      id: tmpl.id + "-" + campusId,
+      name: tmpl.name,
+      cost: tmpl.cost + Math.floor(rand() * 8) * 500,
+      emoji: tmpl.emoji,
+      color: tmpl.color,
+      tint: tmpl.tint,
       votes: {
-        student: base + (index % 3),
-        parent: base - 1 + ((index + 1) % 3),
-        staff: Math.max(2, Math.round(base / 2)),
+        student: 8 + Math.floor(rand() * 22),
+        parent: 6 + Math.floor(rand() * 18),
+        staff: 2 + Math.floor(rand() * 12),
       },
+    });
+  }
+  return choices;
+}
+
+function readSchoolId() {
+  var id = null;
+  if (typeof queryParam === "function") id = queryParam("school");
+  if (!id) {
+    try {
+      var search = window.location.search || "";
+      if (!search && (window.location.href || "").indexOf("?") !== -1) {
+        search = window.location.href.slice(window.location.href.indexOf("?"));
+        if (search.indexOf("#") !== -1) search = search.slice(0, search.indexOf("#"));
+      }
+      if (search && typeof URLSearchParams === "function") id = new URLSearchParams(search).get("school");
+    } catch (error) {}
+  }
+  if (!id) {
+    try { id = localStorage.getItem("k12-selected-school"); } catch (error) {}
+  }
+  return id;
+}
+
+function applyDemoData() {
+  var id = readSchoolId();
+  var campus = typeof findDemoSchool === "function" ? findDemoSchool(id) : null;
+  var rand = seedRand(campus ? campus.id : "lantern-grove");
+  if (campus) {
+    if (typeof rememberSchool === "function") rememberSchool(campus.id);
+    school = {
+      id: campus.id,
+      district: campus.district,
+      name: campus.name,
+      grades: campus.grades || "Grades K–12",
+      label: campus.label,
+      score: campus.score,
+      outOf: campus.outOf || 5,
+      emoji: campus.emoji,
+      note: "Demo data. Health scores, repairs, and votes are made up for this prototype. " + campus.name + " is a real campus in " + campus.district + ".",
     };
-  });
-  return { amount: slice, choices: choices };
+    projects = seededProjects(campus.id, rand);
+    surplusChoices = seededVotes(campus.id, rand);
+    scoreFactors = factorsForStars(campus.score, rand);
+    SURPLUS_AMOUNT = 90000 + Math.floor(rand() * 80) * 500;
+    VOTE_KEY = DEMO_VOTE_KEY + ":" + campus.id;
+  } else {
+    school = cloneData(DEMO_SCHOOL);
+    if (id) {
+      school.note = "We could not find a school matching “" + id + "”. Showing the default prototype campus instead. Demo data. Health scores, repairs, and votes are made up for this prototype.";
+    } else {
+      school.note = "Demo data. Health scores, repairs, and votes are made up for this prototype.";
+    }
+    projects = DEMO_PROJECTS.map(projectWithPercent);
+    surplusChoices = cloneData(DEMO_SURPLUS_CHOICES);
+    scoreFactors = cloneData(DEMO_SCORE_FACTORS);
+    SURPLUS_AMOUNT = DEMO_SURPLUS_AMOUNT;
+    VOTE_KEY = DEMO_VOTE_KEY;
+  }
+  usingLive = false;
+  ballot = loadBallot();
+}
+
+function renderAll() {
+  renderHero(school);
+  renderProjects(projects);
+  renderNote(school.note);
+  renderSurplus();
+  renderScoreDialog();
+}
+
+function closeDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.close === "function" && dialog.open) dialog.close();
+  else dialog.removeAttribute("open");
+}
+
+function closeOpenSheets() {
+  closeDialog(document.getElementById("info-dialog"));
+  closeDialog(document.getElementById("score-dialog"));
+}
+
+function isDialogOpen(id) {
+  const dialog = document.getElementById(id);
+  return !!(dialog && dialog.open);
+}
+
+function openDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+function setStatus(text, kind) {
+  const status = document.getElementById("data-status");
+  if (!status) return;
+  status.textContent = text || "";
+  status.classList.remove("is-error", "is-live");
+  if (kind) status.classList.add(kind);
+  var bar = document.getElementById("status-bar");
+  if (bar) {
+    bar.classList.toggle("is-error", kind === "is-error");
+    if (kind === "is-live") bar.classList.add("is-live");
+  }
+  var bar = document.getElementById("status-bar");
+  if (bar) {
+    bar.classList.toggle("is-error", kind === "is-error");
+    if (kind === "is-live") bar.classList.add("is-live");
+  }
+}
+
+function syncLiveToggle(checked) {
+  const toggle = document.getElementById("live-toggle");
+  if (!toggle) return;
+  toggle.checked = !!checked;
+  toggle.setAttribute("aria-checked", checked ? "true" : "false");
+  var label = document.getElementById("toggle-label");
+  if (label) label.textContent = checked ? "Real data" : "Demo data";
+  var bar = document.getElementById("status-bar");
+  if (bar) {
+    bar.classList.toggle("is-live", !!checked);
+    if (!checked) bar.classList.remove("is-error");
+  }
+}
+
+function readLivePreference() {
+  try {
+    return localStorage.getItem(LIVE_TOGGLE_KEY) === "1";
+  } catch (error) {
+    return false;
+  }
+}
+
+function saveLivePreference(on) {
+  try {
+    localStorage.setItem(LIVE_TOGGLE_KEY, on ? "1" : "0");
+  } catch (error) {
+    /* localStorage can be blocked; the toggle still works for this visit */
+  }
 }
 
 function renderHero(data) {
@@ -411,7 +585,7 @@ function renderHero(data) {
   button.id = "hero-button";
   button.setAttribute("aria-haspopup", "dialog");
   button.setAttribute("aria-controls", "score-dialog");
-  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-expanded", isDialogOpen("score-dialog") ? "true" : "false");
 
   const copy = element("div", "hero-copy");
   copy.append(
@@ -446,7 +620,7 @@ function renderHero(data) {
   button.append(emoji, copy);
   button.addEventListener("click", openScoreDialog);
   hero.replaceChildren(heading, button);
-  document.title = data.name + " · K12-Connect";
+  document.title = data.name + " · School health";
 }
 
 function metaItem(label, value) {
@@ -455,16 +629,45 @@ function metaItem(label, value) {
   return wrap;
 }
 
+function firstEmail() {
+  for (var i = 0; i < arguments.length; i += 1) {
+    var value = arguments[i];
+    if (value && String(value).indexOf("@") !== -1) return String(value);
+  }
+  return null;
+}
+
+function emailButton(name, email, projectName) {
+  if (!email) return null;
+  var link = document.createElement("a");
+  link.className = "email-button";
+  link.href = "mailto:" + email + "?subject=" + encodeURIComponent("Question about " + projectName + " at " + school.name);
+  link.setAttribute("aria-label", "Email " + name);
+  link.title = email;
+  link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><path fill="currentColor" d="M3.5 6.5A2.5 2.5 0 0 1 6 4h12a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-11Zm2.1.5 6.4 4.4L18.4 7H5.6Zm13.4 1.4-6.6 4.5a1.2 1.2 0 0 1-1.4 0L4.4 8.4V17c0 .55.45 1 1 1h12c.55 0 1-.45 1-1V8.4Z"/></svg>';
+  return link;
+}
+
+function contactItem(label, name, email, projectName) {
+  const wrap = element("div");
+  const dd = element("dd", "contact");
+  dd.append(element("span", "contact-name", name));
+  const mail = emailButton(name, email, projectName);
+  if (mail) dd.append(mail);
+  wrap.append(element("dt", null, label), dd);
+  return wrap;
+}
+
 function renderProjects(items) {
   const list = document.getElementById("project-list");
   if (!items.length) {
-    list.replaceChildren(
-      element(
-        "p",
-        "note",
-        "No matched capital slips for this campus yet — open the capital desk for the district queue.",
-      ),
+    const empty = element(
+      "p",
+      "empty-projects",
+      "No capital fixes are tagged to this campus in the live desk yet. Open Capital desk for the district queue.",
     );
+    list.replaceChildren(empty);
+    syncInfoButtons();
     return;
   }
   const cards = items.slice(0, 5).map(function (project) {
@@ -475,7 +678,21 @@ function renderProjects(items) {
     const icon = element("span", "icon", project.emoji);
     icon.style.background = project.tint;
     icon.setAttribute("aria-hidden", "true");
-    head.append(icon, element("h3", null, project.name));
+    const info = element("button", "info-button", "ⓘ");
+    info.type = "button";
+    info.setAttribute(
+      "aria-label",
+      "How " + project.name + " percent complete is calculated",
+    );
+    info.setAttribute("aria-haspopup", "dialog");
+    info.setAttribute("aria-controls", "info-dialog");
+    info.setAttribute("aria-expanded", "false");
+    info.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      openInfoDialog(project);
+    });
+    head.append(icon, element("h3", null, project.name), info);
 
     const row = element("div", "progress-row");
     const track = element("div", "track");
@@ -494,8 +711,8 @@ function renderProjects(items) {
 
     const meta = element("dl", "meta");
     meta.append(
-      metaItem("Owner desk", project.contractor),
-      metaItem("Window", project.boardMember),
+      contactItem("Contractor", project.contractor, project.contractorEmail, project.name),
+      contactItem("Board member", project.boardMember, project.boardEmail, project.name),
     );
 
     card.append(head, row, meta);
@@ -503,6 +720,7 @@ function renderProjects(items) {
   });
 
   list.replaceChildren.apply(list, cards);
+  syncInfoButtons();
 }
 
 function renderNote(text) {
@@ -536,7 +754,9 @@ function saveBallot() {
   try {
     localStorage.setItem(VOTE_KEY, JSON.stringify(ballot));
   } catch (error) {
-    voteMessage = "This browser could not save the sample vote.";
+    voteMessage = usingLive
+      ? "This browser could not save the vote."
+      : "This browser could not save the demo vote.";
     voteAlert = true;
   }
 }
@@ -597,19 +817,25 @@ function roleTotals(rows) {
 
 function defaultVoteMessage() {
   if (!ballot.role) return "Choose who's voting, then tap a project.";
-  if (!ballot.choice) return "Tap a project to cast your sample vote.";
-  return "Your sample vote is saved in this browser.";
+  if (!ballot.choice) {
+    return usingLive ? "Tap a project to cast your vote." : "Tap a project to cast your demo vote.";
+  }
+  return usingLive
+    ? "Your vote is saved in this browser."
+    : "Your demo vote is saved in this browser.";
 }
 
 function renderBudget() {
   const card = element("div", "budget");
   card.append(
-    element("p", "budget-pill", "Unnamed-line attention slice"),
+    element("p", "budget-pill", usingLive ? "Live surplus" : "Demo data"),
     element("p", "budget-amount", money(SURPLUS_AMOUNT)),
     element(
       "p",
       "budget-caption",
-      "Community ballot over a slice of the $664.65M unnamed facilities promise — not an appropriation.",
+      usingLive
+        ? "Surplus attention slice from the capital desk. Not a real election."
+        : "Demo surplus for repair priorities. Not a real election.",
     ),
   );
   return card;
@@ -744,9 +970,11 @@ function renderSummary(rows) {
 
 function renderSurplus() {
   const root = document.getElementById("surplus-root");
-  const focusId = document.activeElement && document.activeElement.getAttribute("data-focus-id");
+  const focus = document.activeElement;
+  const focusId = focus && focus.getAttribute && focus.getAttribute("data-focus-id");
   const rows = choiceRows();
   const percents = votePercents(rows);
+
   const top = element("div", "surplus-top");
   top.append(renderBudget(), renderRolePicker());
 
@@ -755,22 +983,18 @@ function renderSurplus() {
     list.append(renderChoice(row, percents[index]));
   });
 
-  const summaryLabel = element("p", "voter-label", "Votes by role");
-  summaryLabel.style.margin = "16px 8px 0";
+  const summaryLabel = element("p", "voter-label", "Votes so far");
+  summaryLabel.style.margin = "18px 8px 0";
   const summaryNote = element(
     "p",
     "voter-equal",
-    "Informational only. It does not change the bars.",
+    "Counts include the starting totals plus any vote saved in this browser.",
   );
-  summaryNote.style.margin = "4px 8px 10px";
 
   const foot = element("div", "vote-foot");
-  const hint = element(
-    "p",
-    voteAlert ? "vote-hint is-alert" : "vote-hint",
-    voteMessage || defaultVoteMessage(),
-  );
+  const hint = element("p", voteAlert ? "vote-hint is-alert" : "vote-hint");
   hint.setAttribute("aria-live", "polite");
+  hint.textContent = voteMessage || defaultVoteMessage();
   foot.append(hint);
   if (ballot.choice) {
     const clear = element("button", "text-button", "Clear my vote");
@@ -785,10 +1009,12 @@ function renderSurplus() {
     });
     foot.append(clear);
   }
-  const sample = element(
+  const demoNote = element(
     "p",
     "note",
-    "Live promise-debt shortlist from /api/desk. Each ballot counts once on this device; seed tallies are illustrative.",
+    usingLive
+      ? "Each ballot counts once, including the starting totals and the vote saved on this device."
+      : "Demo data. Each ballot counts once, including the made-up ones and the vote saved on this device.",
   );
 
   root.replaceChildren(
@@ -798,13 +1024,28 @@ function renderSurplus() {
     summaryNote,
     renderSummary(rows),
     foot,
-    sample,
+    demoNote,
   );
 
   if (focusId) {
     const next = root.querySelector('[data-focus-id="' + focusId + '"]');
     if (next) next.focus();
   }
+}
+
+function factorHundredths(factor) {
+  return factor.score * factor.weightPercent;
+}
+
+function healthSummary() {
+  const hundredths = scoreFactors.reduce(function (sum, factor) {
+    return sum + factorHundredths(factor);
+  }, 0);
+  return {
+    hundredths: hundredths,
+    stars: Math.round(hundredths / 100),
+    outOf: 5,
+  };
 }
 
 function formatPoints(hundredths) {
@@ -882,7 +1123,7 @@ function renderScoreDialog() {
   close.type = "button";
   close.setAttribute("data-focus-id", "close-score");
   close.addEventListener("click", function () {
-    dialog.close();
+    closeDialog(dialog);
   });
 
   const top = element("div", "sheet-top");
@@ -894,7 +1135,7 @@ function renderScoreDialog() {
   const intro = element(
     "p",
     "sheet-intro",
-    "Air quality counts the most, at 40%. Each factor scores from 1 to 5 using live BuildBPS / enrollment / EUI fields. Multiply by its weight, then add the points.",
+    "Air quality counts the most, at 40%. Each factor scores from 1 to 5. Multiply by its weight, then add the points.",
   );
 
   const list = element("div", "factor-list");
@@ -932,21 +1173,146 @@ function renderScoreDialog() {
   );
   formula.append(formulaLabel, math, result, plain);
 
-  const sample = element(
+  const demoNote = element(
     "p",
     "note",
-    "Live factors from Boston ledgers via /api/buildings and /api/fuse. Press Escape to close. Open /desk for the district capital queue.",
+    usingLive
+      ? "These factors come from the live K12-Connect ledgers for this campus. Press Escape to close."
+      : "Demo data. These factors are made-up measurements for Lantern Grove School. Press Escape to close.",
   );
 
-  sheet.replaceChildren(top, title, intro, list, formula, sample);
+  sheet.replaceChildren(top, title, intro, list, formula, demoNote);
+}
 
-  sheet.onclick = function (event) {
-    event.stopPropagation();
-  };
-  dialog.onclick = function () {
-    dialog.close();
-  };
-  dialog.onclose = syncScoreDialog;
+function renderInfoDialog(project) {
+  const sheet = document.getElementById("info-sheet");
+  const percent = clampPercent(project.percent);
+  const grab = element("span", "sheet-grab");
+  grab.setAttribute("aria-hidden", "true");
+
+  const close = element("button", "sheet-close", "Close");
+  close.type = "button";
+  close.addEventListener("click", function () {
+    closeDialog(document.getElementById("info-dialog"));
+  });
+
+  const top = element("div", "sheet-top");
+  top.append(grab, close);
+
+  const title = element("h2", null, "How this percent is calculated");
+  title.id = "info-dialog-title";
+
+  const intro = element(
+    "p",
+    "sheet-intro",
+    project.name + " is " + percent + "% complete.",
+  );
+
+  const body = element("div");
+  const math = element("div", "info-math");
+
+  if (project.milestones && project.milestones.length) {
+    const stats = milestoneStats(project.milestones);
+    const lead = element(
+      "p",
+      "sheet-intro",
+      stats.done +
+        " of " +
+        stats.total +
+        " milestones done → " +
+        stats.done +
+        " ÷ " +
+        stats.total +
+        " = " +
+        stats.percent +
+        "%",
+    );
+    const list = element("ul", "step-list");
+    project.milestones.forEach(function (step) {
+      const item = element("li", step.done ? "step is-done" : "step is-open");
+      const mark = element("span", "step-mark", step.done ? "✓" : "");
+      mark.setAttribute("aria-hidden", "true");
+      const copy = element("div", "step-copy");
+      copy.append(
+        element("p", "step-name", step.name),
+        element("p", "step-state", step.done ? "Done" : "Not done"),
+      );
+      item.append(mark, copy);
+      list.append(item);
+    });
+    math.append(
+      element("p", "eyebrow", "Milestones"),
+      element(
+        "p",
+        "formula-math",
+        stats.done + " ÷ " + stats.total + " = " + stats.percent + "%",
+      ),
+      element(
+        "p",
+        "formula-plain",
+        "The bar on the card uses this same number.",
+      ),
+    );
+    body.append(lead, list, math);
+  } else if (project.liveSource) {
+    const source = project.liveSource;
+    if (source.mode === "percent-only") {
+      body.append(
+        element(
+          "p",
+          "sheet-intro",
+          "The live source only provides a percent complete for this card, with no milestone or budget breakdown.",
+        ),
+      );
+    } else {
+      body.append(
+        element(
+          "p",
+          "sheet-intro",
+          "The live ledgers do not include a milestone checklist. This percent is estimated from capital-desk fields.",
+        ),
+      );
+    }
+    const fields = element("dl", "live-fields");
+    (source.fields || []).forEach(function (field) {
+      const row = element("div");
+      row.append(element("dt", null, field.label), element("dd", null, field.value));
+      fields.append(row);
+    });
+    math.append(
+      element("p", "eyebrow", "Estimate"),
+      element("p", "formula-math", source.formula || percent + "%"),
+      element("p", "formula-plain", "The bar on the card shows " + percent + "%."),
+    );
+    if (source.fields && source.fields.length) body.append(fields);
+    body.append(math);
+  } else {
+    body.append(
+      element(
+        "p",
+        "sheet-intro",
+        "The live source only provides a percent complete for this card, with no milestone or budget breakdown.",
+      ),
+    );
+    math.append(
+      element("p", "eyebrow", "Reported complete"),
+      element("p", "formula-math", percent + "%"),
+      element("p", "formula-plain", "The bar on the card uses this same number."),
+    );
+    body.append(math);
+  }
+
+  const note = element(
+    "p",
+    "note",
+    "Contractor: " +
+      project.contractor +
+      ". Board member: " +
+      project.boardMember +
+      ". Press Escape to close.",
+  );
+
+  sheet.replaceChildren(top, title, intro, body, note);
 }
 
 function syncScoreDialog() {
@@ -956,95 +1322,275 @@ function syncScoreDialog() {
   button.setAttribute("aria-expanded", dialog.open ? "true" : "false");
 }
 
+function syncInfoButtons() {
+  const open = isDialogOpen("info-dialog");
+  document.querySelectorAll(".info-button").forEach(function (button) {
+    const label = button.getAttribute("aria-label") || "";
+    const mine = open && openInfoName && label.indexOf(openInfoName) !== -1;
+    button.setAttribute("aria-expanded", mine ? "true" : "false");
+  });
+}
+
 function openScoreDialog() {
+  closeDialog(document.getElementById("info-dialog"));
   const dialog = document.getElementById("score-dialog");
   renderScoreDialog();
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
+  openDialog(dialog);
   syncScoreDialog();
   const close = dialog.querySelector(".sheet-close");
   if (close) close.focus();
 }
 
-function renderSchool(building, fuse, desk) {
-  scoreFactors = buildScoreFactors(building, fuse);
-  const summary = healthSummary();
-  const stars = summary.stars;
-
-  school = {
-    id: building.id,
-    district: "Boston Public Schools",
-    name: building.name,
-    grades:
-      (building.neighborhood || "Boston") +
-      " · " +
-      (building.students2026 || 0).toLocaleString("en-US") +
-      " students",
-    label: healthLabel(stars),
-    score: stars,
-    outOf: 5,
-    emoji: healthEmoji(stars),
-    note:
-      "Live from K12-Connect APIs. " +
-      building.id +
-      " · severity " +
-      building.severity +
-      " · " +
-      (building.studentHours || 0) +
-      " student-hours" +
-      (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "") +
-      ". Capital desk: /desk",
-  };
-
-  projects = projectsForBuilding(building.id, desk);
-  const surplus = surplusFromDebt(desk);
-  SURPLUS_AMOUNT = surplus.amount;
-  surplusChoices = surplus.choices;
-  VOTE_KEY = "k12-connect-surplus-vote:" + building.id;
-  ballot = loadBallot();
-
-  renderHero(school);
-  renderProjects(projects);
-  renderNote(school.note);
-  renderSurplus();
-  renderScoreDialog();
+function openInfoDialog(project) {
+  openInfoName = project.name;
+  closeDialog(document.getElementById("score-dialog"));
+  const dialog = document.getElementById("info-dialog");
+  renderInfoDialog(project);
+  openDialog(dialog);
+  syncInfoButtons();
+  const close = dialog.querySelector(".sheet-close");
+  if (close) close.focus();
 }
 
-function dedupeRoster(buildings) {
-  // One option per display name — keep the highest student-hours campus
-  // so Mel King / multi-site names don't triple in the picker.
-  const best = new Map();
-  buildings.forEach(function (b) {
-    const key = String(b.name || b.id).toLowerCase();
-    const prev = best.get(key);
-    if (!prev || (b.studentHours || 0) > (prev.studentHours || 0)) best.set(key, b);
+// Back is a real <a href="index.html"> in school.html. Do not intercept it.
+
+function wireDialogs() {
+  if (dialogsWired) return;
+  dialogsWired = true;
+
+  const scoreDialog = document.getElementById("score-dialog");
+  const scoreSheet = document.getElementById("score-sheet");
+  const infoDialog = document.getElementById("info-dialog");
+  const infoSheet = document.getElementById("info-sheet");
+
+  scoreSheet.addEventListener("click", function (event) {
+    event.stopPropagation();
   });
-  return Array.from(best.values());
+  scoreDialog.addEventListener("click", function () {
+    closeDialog(scoreDialog);
+  });
+  scoreDialog.addEventListener("close", syncScoreDialog);
+
+  infoSheet.addEventListener("click", function (event) {
+    event.stopPropagation();
+  });
+  infoDialog.addEventListener("click", function () {
+    closeDialog(infoDialog);
+  });
+  infoDialog.addEventListener("close", function () {
+    openInfoName = null;
+    syncInfoButtons();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    if (infoDialog.open) closeDialog(infoDialog);
+    else if (scoreDialog.open) closeDialog(scoreDialog);
+  });
 }
 
-function fillSchoolSelect(buildings, selectedId) {
-  const select = document.getElementById("school-select");
-  const sorted = dedupeRoster(buildings)
-    .slice()
-    .sort(function (a, b) {
-      return a.name.localeCompare(b.name);
+function conditionScore(label) {
+  if (!label) return 3;
+  const key = String(label).toLowerCase().trim();
+  return CONDITION_SCORE[key] || 3;
+}
+
+function healthLabel(stars) {
+  if (stars >= 5) return "Doing great";
+  if (stars === 4) return "Holding steady";
+  if (stars === 3) return "Needs attention";
+  if (stars === 2) return "Urgent gaps";
+  return "Critical gaps";
+}
+
+function healthEmoji(stars) {
+  if (stars >= 5) return "😄";
+  if (stars === 4) return "🙂";
+  if (stars === 3) return "😐";
+  if (stars === 2) return "😟";
+  return "😣";
+}
+
+function hoursLostScore(studentHours) {
+  if (studentHours <= 400) return 5;
+  if (studentHours <= 900) return 4;
+  if (studentHours <= 1600) return 3;
+  if (studentHours <= 3000) return 2;
+  return 1;
+}
+
+function hoursLostValue(studentHours) {
+  return Math.round(studentHours / 20) + " hours";
+}
+
+function affectedScore(severity, students) {
+  if (severity <= 1) return 5;
+  if (severity === 2) return 4;
+  if (severity === 3) return 3;
+  return students >= 500 ? 1 : 2;
+}
+
+function buildScoreFactors(building, fuse) {
+  const air = conditionScore(building.airQuality2016);
+  const hours = hoursLostScore(building.studentHours || 0);
+  const plant = Math.min(
+    conditionScore(building.boilers2016),
+    conditionScore(building.ventilation2016),
+  );
+  const affected = affectedScore(building.severity || 1, building.students2026 || 0);
+  const eui = building.siteEui2023;
+  return [
+    {
+      id: "air",
+      name: "Air quality (BuildBPS 2016)",
+      emoji: "🍃",
+      color: "#0f9f6e",
+      tint: "#d8f8e8",
+      weightPercent: 40,
+      score: air,
+      value: building.airQuality2016 || "Unknown",
+      detail: "SMMA air quality label on this campus",
+      rule: "Good/Adequate→5–4 · Fair/Moderate→3 · Poor→2 · Deficient→1",
+    },
+    {
+      id: "hours",
+      name: "Student-hours at risk",
+      emoji: "⏱️",
+      color: "#ef6a32",
+      tint: "#ffe1d2",
+      weightPercent: 25,
+      score: hours,
+      value: hoursLostValue(building.studentHours || 0),
+      detail:
+        (building.students2026 || 0).toLocaleString("en-US") +
+        " students × severity " +
+        (building.severity || 1),
+      rule: "Enrollment × system severity → risk bands (lower is healthier)",
+    },
+    {
+      id: "noise",
+      name: "Plant & ventilation stress",
+      emoji: "🔊",
+      color: "#3b82f6",
+      tint: "#dceaff",
+      weightPercent: 20,
+      score: plant,
+      value:
+        "Boilers " +
+        (building.boilers2016 || "—") +
+        " · Vent " +
+        (building.ventilation2016 || "—"),
+      detail:
+        eui != null
+          ? "Site EUI " +
+            eui +
+            (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "")
+          : "No BERDO EUI on file",
+      rule: "Boilers/vent Good→5 … Replace/Deficient→1",
+    },
+    {
+      id: "students",
+      name: "Students affected",
+      emoji: "🎒",
+      color: "#7c5cfc",
+      tint: "#e6e0ff",
+      weightPercent: 15,
+      score: affected,
+      value:
+        (building.students2026 || 0).toLocaleString("en-US") +
+        " enrolled" +
+        (building.lowIncomePct != null ? " · " + building.lowIncomePct + "% low income" : ""),
+      detail: building.neighborhood || "Boston",
+      rule: "Higher severity + larger campus ⇒ lower sub-score",
+    },
+  ];
+}
+
+function formatMoneyField(value) {
+  if (value == null || value === "") return "Not provided";
+  return money(value);
+}
+
+function projectsForBuilding(buildingId, desk) {
+  const related = []
+    .concat(desk.lanes.collapse || [], desk.lanes.grow || [])
+    .filter(function (item) {
+      return item.buildingId === buildingId || (item.campusIds || []).includes(buildingId);
     });
-  select.replaceChildren();
-  sorted.forEach(function (b) {
-    const opt = document.createElement("option");
-    opt.value = b.id;
-    opt.textContent =
-      b.name +
-      (b.neighborhood ? " · " + b.neighborhood : "") +
-      " (" +
-      (b.students2026 || 0) +
-      ")";
-    if (b.id === selectedId) opt.selected = true;
-    select.append(opt);
+
+  // Only this campus — never fill with unrelated district projects.
+  return related.slice(0, 5).map(function (item, index) {
+    const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
+    const from = item.moneyFrom || 0;
+    const to = item.moneyTo || 0;
+    const fields = [
+      { label: "Capital desk lane", value: item.lane || "Not provided" },
+      { label: "Money from", value: formatMoneyField(item.moneyFrom) },
+      { label: "Money to", value: formatMoneyField(item.moneyTo) },
+      {
+        label: "Delta",
+        value: item.deltaPct == null ? "Not provided" : item.deltaPct + "%",
+      },
+    ];
+    let percent = 35;
+    let formula = "No completion fields were returned, so a 35% placeholder is shown.";
+    let mode = "percent-only";
+    if (item.lane === "collapse" && from > 0) {
+      percent = clampPercent(100 - Math.abs(item.deltaPct || 90));
+      formula =
+        "100 − |" +
+        (item.deltaPct == null ? "90 (default)" : item.deltaPct) +
+        "| = " +
+        percent +
+        "%";
+      mode = "estimated";
+    } else if (item.lane === "grow" && to > 0) {
+      percent = clampPercent(Math.min(85, 20 + to / 5000000));
+      formula = "min(85, 20 + money-to ÷ 5,000,000) = " + percent + "%";
+      mode = "estimated";
+    }
+    return {
+      name: item.title,
+      percent: percent,
+      contractor: item.who || "BPS Capital / PFD",
+      contractorEmail: firstEmail(item.contractorEmail, item.whoEmail, item.contactEmail, item.email),
+      boardMember: item.window || "Public capital window",
+      boardEmail: firstEmail(item.boardEmail, item.windowEmail, item.memberEmail),
+      emoji: palette.emoji,
+      color: palette.color,
+      tint: palette.tint,
+      liveSource: {
+        mode: mode,
+        formula: formula,
+        fields: fields,
+      },
+    };
   });
-  select.onchange = function () {
-    openSchool(select.value, false);
-  };
+}
+
+function surplusFromDebt(desk) {
+  const debt = (desk.lanes.debt || []).slice(0, 5);
+  const amount = desk.stats && desk.stats.unnamedTotal ? desk.stats.unnamedTotal : 664650000;
+  const slice = Math.round(amount * 0.00018);
+  const choices = debt.map(function (item, index) {
+    const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
+    const mass = item.priority ? item.priority / 200 : 0.2;
+    const base = Math.max(4, Math.round(mass * 40));
+    return {
+      id: item.buildingId || item.id,
+      name: item.title,
+      cost: Math.round((item.moneyTo || slice) * 0.0002) || 18000 + index * 2500,
+      emoji: palette.emoji,
+      color: palette.color,
+      tint: palette.tint,
+      votes: {
+        student: base + (index % 3),
+        parent: base - 1 + ((index + 1) % 3),
+        staff: Math.max(2, Math.round(base / 2)),
+      },
+    };
+  });
+  return { amount: slice, choices: choices };
 }
 
 function pickDefaultSchool(buildings, desk) {
@@ -1067,7 +1613,6 @@ function pickDefaultSchool(buildings, desk) {
     });
     if (hit) return hit;
   }
-  // Prefer a high-severity neighborhood school over Latin for the health story
   const severe = buildings
     .filter(function (b) {
       return (b.severity || 0) >= 3 && (b.students2026 || 0) > 0;
@@ -1078,63 +1623,130 @@ function pickDefaultSchool(buildings, desk) {
   return severe[0] || buildings[0];
 }
 
-function showBanner(kind, text) {
-  const old = document.querySelector(".loading-banner, .error-banner");
-  if (old) old.remove();
-  const banner = element("p", kind === "error" ? "error-banner" : "loading-banner", text);
-  const page = document.querySelector(".page");
-  const hero = document.getElementById("hero");
-  page.insertBefore(banner, hero);
+function applyLiveSchool(building, fuse, desk) {
+  scoreFactors = buildScoreFactors(building, fuse);
+  const summary = healthSummary();
+  const stars = summary.stars;
+  school = {
+    id: building.id,
+    district: "Boston Public Schools",
+    name: building.name,
+    grades:
+      (building.neighborhood || "Boston") +
+      " · " +
+      (building.students2026 || 0).toLocaleString("en-US") +
+      " students",
+    label: healthLabel(stars),
+    score: stars,
+    outOf: 5,
+    emoji: healthEmoji(stars),
+    note:
+      "Live from K12-Connect APIs. " +
+      building.id +
+      " · severity " +
+      building.severity +
+      " · " +
+      (building.studentHours || 0) +
+      " student-hours" +
+      (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "") +
+      ".",
+  };
+  projects = projectsForBuilding(building.id, desk).map(projectWithPercent);
+  const surplus = surplusFromDebt(desk);
+  SURPLUS_AMOUNT = surplus.amount;
+  surplusChoices = surplus.choices;
+  VOTE_KEY = "k12-connect-surplus-vote:" + building.id;
+  usingLive = true;
+  ballot = loadBallot();
 }
 
-async function boot() {
-  showBanner("loading", "Connecting Boston school ledgers…");
+async function fetchLiveData() {
+  const [buildingsRes, deskRes] = await Promise.all([
+    fetch("/api/buildings"),
+    fetch("/api/desk"),
+  ]);
+  if (!buildingsRes.ok) throw new Error("buildings " + buildingsRes.status);
+  if (!deskRes.ok) throw new Error("desk " + deskRes.status);
+  const buildingsJson = await buildingsRes.json();
+  const desk = await deskRes.json();
+  const roster = (buildingsJson.buildings || []).filter(function (building) {
+    return (building.students2026 || 0) > 0;
+  });
+  if (!roster.length) throw new Error("No buildings returned");
+  const selected = pickDefaultSchool(roster, desk);
+  let fuse = null;
   try {
-    const [buildingsRes, deskRes] = await Promise.all([
-      fetch("/api/buildings"),
-      fetch("/api/desk"),
-    ]);
-    if (!buildingsRes.ok) throw new Error("buildings " + buildingsRes.status);
-    if (!deskRes.ok) throw new Error("desk " + deskRes.status);
-    const buildingsJson = await buildingsRes.json();
-    const desk = await deskRes.json();
-    liveRoster = (buildingsJson.buildings || []).filter(function (b) {
-      return (b.students2026 || 0) > 0;
-    });
-    liveDesk = desk;
-    if (!liveRoster.length) throw new Error("No buildings returned");
-
-    const selected = pickDefaultSchool(liveRoster, desk);
-    fillSchoolSelect(liveRoster, selected.id);
-
-    let fuse = null;
-    try {
-      const fuseRes = await fetch(
-        "/api/fuse?buildingId=" + encodeURIComponent(selected.id),
-      );
-      if (fuseRes.ok) fuse = await fuseRes.json();
-    } catch (e) {
-      /* optional */
-    }
-
-    const banner = document.querySelector(".loading-banner, .error-banner");
-    if (banner) banner.remove();
-    renderSchool(selected, fuse, desk);
-    renderMap(liveRoster, selected.id, true);
-  } catch (error) {
-    showBanner(
-      "error",
-      "Could not load live ledgers (" +
-        (error && error.message ? error.message : "error") +
-        "). Is the K12-Connect API running?",
+    const fuseRes = await fetch(
+      "/api/fuse?buildingId=" + encodeURIComponent(selected.id),
     );
-    renderNote("Live API unavailable. Open /desk once the server is up.");
+    if (fuseRes.ok) fuse = await fuseRes.json();
+  } catch (error) {
+    fuse = null;
+  }
+  return { roster: roster, desk: desk, selected: selected, fuse: fuse };
+}
+
+async function turnOnLiveData() {
+  const request = (liveRequest += 1);
+  setStatus("Loading live data…", null);
+  try {
+    const live = await fetchLiveData();
+    if (request !== liveRequest) return;
+    const toggle = document.getElementById("live-toggle");
+    if (toggle && !toggle.checked) return;
+    liveRoster = live.roster;
+    liveDesk = live.desk;
+    applyLiveSchool(live.selected, live.fuse, live.desk);
+    closeOpenSheets();
+    renderAll();
+    setStatus("Showing real data", "is-live");
+  } catch (error) {
+    if (request !== liveRequest) return;
+    applyDemoData();
+    closeOpenSheets();
+    renderAll();
+    setStatus("Live data unavailable, showing demo data", "is-error");
   }
 }
 
-document.addEventListener("keydown", function (event) {
-  const dialog = document.getElementById("score-dialog");
-  if (event.key === "Escape" && dialog && dialog.open) dialog.close();
-});
+function turnOffLiveData() {
+  liveRequest += 1;
+  applyDemoData();
+  closeOpenSheets();
+  renderAll();
+  setStatus("Showing demo data", null);
+}
+
+function onLiveToggleChange(event) {
+  const on = !!event.target.checked;
+  syncLiveToggle(on);
+  saveLivePreference(on);
+  if (on) turnOnLiveData();
+  else turnOffLiveData();
+}
+
+function boot() {
+  try {
+    wireDialogs();
+    applyDemoData();
+    renderAll();
+  } catch (error) {
+    console.error("Dashboard failed to start:", error);
+    try {
+      var note = document.getElementById("note");
+      if (note) {
+        note.textContent = "Demo data could not be loaded for this school. Showing the default prototype campus when possible. " + (error && error.message ? error.message : "");
+      }
+    } catch (e2) {}
+  }
+
+  const toggle = document.getElementById("live-toggle");
+  const preferLive = readLivePreference();
+  syncLiveToggle(preferLive);
+  toggle.addEventListener("change", onLiveToggleChange);
+
+  if (preferLive) turnOnLiveData();
+  else setStatus("", null);
+}
 
 boot();

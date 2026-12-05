@@ -40,19 +40,19 @@
     .support p { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
     .plain { margin: 0 8px; padding-left: 20px; color: var(--muted); max-width: 46rem; }
     .plain li { margin: 6px 0; }
+    .integrity .chrome { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     @media (max-width: 560px) { .score-hero { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <main class="page integrity">
-    <nav class="top-nav" aria-label="K12-Connect">
-      <a class="nav-brand" href="/prototype/index.html">K12-Connect</a>
-      <div class="nav-links">
-        <a href="/prototype/index.html">School health</a>
-        <a href="/desk">Capital desk</a>
-        <a href="/prototype/integrity.html" aria-current="page">Data integrity</a>
-      </div>
-    </nav>
+    <div class="chrome">
+      <a href="index.html" class="back-button back-btn">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        Map
+      </a>
+      <a href="/desk" class="back-button">Capital desk</a>
+    </div>
 
     <section class="score-hero" aria-labelledby="score-title">
       <div class="score-big" id="score-pct">–</div>
