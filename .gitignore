@@ -21,6 +21,9 @@ __pycache__/
 
 # production
 /build
+/site
+
+# GitHub Pages build output (published from Actions / build:pages)
 
 # misc
 *.pem

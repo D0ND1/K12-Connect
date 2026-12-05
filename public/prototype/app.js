@@ -666,8 +666,12 @@ function renderProjects(items) {
     const empty = element(
       "p",
       "empty-projects",
-      "No capital fixes are tagged to this campus in the live desk yet. Open Capital desk for the district queue.",
+      "No capital fixes are tagged to this campus in the live desk yet. ",
     );
+    const deskLink = document.createElement("a");
+    deskLink.href = typeof deskHref === "function" ? deskHref() : "/desk";
+    deskLink.textContent = "Open Capital desk";
+    empty.appendChild(deskLink);
     list.replaceChildren(empty);
     syncInfoButtons();
     return;
@@ -1672,8 +1676,8 @@ function applyLiveSchool(building, fuse, desk) {
 
 async function fetchLiveData() {
   const [buildingsRes, deskRes] = await Promise.all([
-    fetch("/api/buildings"),
-    fetch("/api/desk"),
+    fetch(apiUrl("/api/buildings")),
+    fetch(apiUrl("/api/desk")),
   ]);
   if (!buildingsRes.ok) throw new Error("buildings " + buildingsRes.status);
   if (!deskRes.ok) throw new Error("desk " + deskRes.status);
@@ -1687,7 +1691,7 @@ async function fetchLiveData() {
   let fuse = null;
   try {
     const fuseRes = await fetch(
-      "/api/fuse?buildingId=" + encodeURIComponent(selected.id),
+      apiUrl("/api/fuse?buildingId=" + encodeURIComponent(selected.id)),
     );
     if (fuseRes.ok) fuse = await fuseRes.json();
   } catch (error) {

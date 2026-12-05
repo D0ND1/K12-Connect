@@ -65,7 +65,7 @@ async function loadLiveMapSchools() {
   if (liveMapLoading) return;
   liveMapLoading = true;
   try {
-    var res = await fetch("/api/buildings");
+    var res = await fetch(apiUrl("/api/buildings"));
     if (!res.ok) throw new Error("buildings " + res.status);
     var json = await res.json();
     liveMapSchools = (json.buildings || [])
