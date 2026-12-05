@@ -1,3 +1,15 @@
+<!-- BEGIN:backend-db-specialist -->
+
+## Backend & database
+
+When doing backend or database work, follow **`.grok/rules/backend-db-specialist.md`**.
+
+Read **`docs/db/DECISIONS.md`** at the start of backend work (current engine, invariants, risks). Update it before finishing significant DB decisions.
+
+Scope for that role: schema, queries, APIs/service logic, jobs, caching, data security, performance, backups — **not** UI/styling. If an API contract changes, document the contract; leave frontend files alone under those rules.
+
+<!-- END:backend-db-specialist -->
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
