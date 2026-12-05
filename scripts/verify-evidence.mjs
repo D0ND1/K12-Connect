@@ -1,5 +1,5 @@
 /**
- * Source-class / SIMULATED laundering guards.
+ * Source-class / SIMULATED laundering guards + explain/signals smoke.
  * Mirrors lib/backend/source-class.ts rules without a TS loader.
  */
 
@@ -82,6 +82,51 @@ try {
     false,
     e?.message || String(e),
   );
+}
+
+try {
+  const expl = await fetch(`${baseUrl}/api/explain?buildingId=BPS-097`).then(
+    (r) => r.json(),
+  );
+  assert(
+    "Explain Mel King has summary + attribution",
+    typeof expl.summary === "string" &&
+      expl.summary.length > 40 &&
+      Array.isArray(expl.fusion?.attributions) &&
+      expl.fusion.attributions.length >= 3,
+    `summary=${String(expl.summary || "").slice(0, 80)} attrs=${expl.fusion?.attributions?.length}`,
+  );
+  assert(
+    "Explain Mel enrollment falling",
+    expl.signals?.enrollment?.direction === "falling",
+    expl.signals?.enrollment?.direction,
+  );
+  assert(
+    "Explain includes BuildBPS systems",
+    (expl.signals?.systems?.length || 0) >= 5,
+    String(expl.signals?.systems?.length),
+  );
+  assert(
+    "Explain Trap overlay labeled SIMULATED",
+    expl.signals?.trap?.label === "SIMULATED",
+    expl.signals?.trap?.label,
+  );
+  const msba = await fetch(`${baseUrl}/api/msba`).then((r) => r.json());
+  assert(
+    "MSBA Boston portfolio loaded",
+    (msba.count || 0) >= 20 && (msba.linked || 0) >= 5,
+    `count=${msba.count} linked=${msba.linked}`,
+  );
+  const board = await fetch(`${baseUrl}/api/signals?limit=10`).then((r) =>
+    r.json(),
+  );
+  assert(
+    "District signal board rows",
+    (board.rows?.length || 0) >= 8,
+    String(board.rows?.length),
+  );
+} catch (e) {
+  assert("Explain/signals live smoke", false, e?.message || String(e));
 }
 
 const failed = checks.filter((c) => !c.ok);

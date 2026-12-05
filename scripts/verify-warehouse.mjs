@@ -38,9 +38,24 @@ try {
     `buildings=${body?.meta?.buildingCount} maps=${body?.meta?.accountMapCount}`,
   );
   assert(
-    "Rebuild: schema version 2",
-    body?.meta?.schemaVersion === 2,
+    "Rebuild: schema version 3",
+    body?.meta?.schemaVersion === 3,
     String(body?.meta?.schemaVersion),
+  );
+  assert(
+    "Rebuild: enrollment series rows",
+    (body?.meta?.enrollmentSeriesRows || 0) >= 500,
+    String(body?.meta?.enrollmentSeriesRows),
+  );
+  assert(
+    "Rebuild: BuildBPS system rows",
+    (body?.meta?.systemRows || 0) >= 500,
+    String(body?.meta?.systemRows),
+  );
+  assert(
+    "Rebuild: MSBA Boston links",
+    (body?.meta?.msbaRows || 0) >= 20,
+    String(body?.meta?.msbaRows),
   );
   assert(
     "Rebuild: energy accounts materialized",
@@ -92,7 +107,16 @@ assert("Warehouse energy accounts ≥ 1000", Number(energy?.c) >= 1000, energy?.
 assert("No orphan account maps", Number(orphanMaps?.c) === 0, orphanMaps?.c);
 assert("Multi-account maps exist", Number(multi?.c) >= 5, multi?.c);
 assert("foreign_keys ON", Number(fk?.foreign_keys) === 1, fk?.foreign_keys);
-assert("meta schema_version=2", String(schema?.value) === "2", schema?.value);
+assert("meta schema_version=3", String(schema?.value) === "3", schema?.value);
+
+const enrN = wh.prepare("SELECT COUNT(*) as c FROM k12_enrollment_series").get();
+const euiN = wh.prepare("SELECT COUNT(*) as c FROM k12_eui_series").get();
+const sysN = wh.prepare("SELECT COUNT(*) as c FROM k12_buildbps_systems").get();
+const msbaN = wh.prepare("SELECT COUNT(*) as c FROM k12_msba_links").get();
+assert("Enrollment series materialized", Number(enrN?.c) >= 500, enrN?.c);
+assert("EUI series materialized", Number(euiN?.c) >= 100, euiN?.c);
+assert("BuildBPS systems materialized", Number(sysN?.c) >= 500, sysN?.c);
+assert("MSBA links materialized", Number(msbaN?.c) >= 20, msbaN?.c);
 
 // Known probes must still flag multi-account after full materialize
 const peace = wh

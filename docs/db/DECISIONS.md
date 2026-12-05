@@ -8,11 +8,11 @@
 | Runtime | Node **v22.23.5** (experimental sqlite warning) |
 | Framework | Next.js **16.5.0** Route Handlers under `app/api/*` |
 | ORM / migrations | **None** — raw SQL; warehouse DDL versioned via `WAREHOUSE_SCHEMA_VERSION` in `lib/backend/warehouse.ts` |
-| Schema version | **2** (stored in `meta.schema_version`; mismatch → rebuild) |
+| Schema version | **3** (stored in `meta.schema_version`; mismatch → rebuild) |
 | Pooler | N/A (single-process `DatabaseSync` handles) |
 | Source DB (read-only) | `data/schools/schools.sqlite` (~38 MB) — PUBLIC/DERIVED/SIMULATED tables |
 | Warehouse DB (read/write) | `data/schools/k12_warehouse.sqlite` (WAL, `foreign_keys=ON`, `busy_timeout=5000`) |
-| Warehouse tables | `k12_buildings`, `k12_slips`, `k12_energy_accounts`, `k12_account_maps`, `meta` |
+| Warehouse tables | `k12_buildings`, `k12_slips`, `k12_energy_accounts`, `k12_account_maps`, `k12_enrollment_series`, `k12_eui_series`, `k12_buildbps_systems`, `k12_msba_links`, `meta` |
 | Hot volumes | `public_energy_monthly_bps` **150,912** → aggregated **1,417** account×street rows; buildings **141**; slips **88**; account maps **141** (full roster) |
 | Tests | `npm run verify` → `verify-engine.mjs` + `verify-warehouse.mjs` |
 
@@ -49,11 +49,22 @@
 | Endpoint | Change |
 | --- | --- |
 | `GET /api/health` | Adds `integrity` (WarehouseIntegrity), `schemaVersion`, `sourceForeignKeys`, `warehouseForeignKeys`. `ok` is now false when integrity fails. Prior fields kept. |
-| `GET/POST /api/rebuild` | Meta includes `buildDurationMs`, `accountMapCount`, `energyAccountCount`, `schemaVersion`. |
+| `GET/POST /api/rebuild` | Meta includes `buildDurationMs`, `accountMapCount`, `energyAccountCount`, `schemaVersion`, signal row counts (v3). |
+| `GET /api/explain?buildingId=` | Decision-grade explanation: leave-one-out fusion attribution + Theil–Sen trends + ask/who/window. |
+| `GET /api/signals` | District signal board; `?buildingId=` one campus; `?msba=1` Boston MSBA list. |
+| `GET /api/msba` | Derived MSBA Boston portfolio + BPS fuzzy links. |
+| `GET /api/buildings/:id` | Adds `signals` + `explain` (additive). |
 
 ---
 
 ## Decision log
+
+### 2026-12-05 — Schema v3 signals + explain (real ledgers only)
+
+- **Decision:** Materialize enrollment series (PUBLIC DESE), BERDO EUI trajectories (PUBLIC + derived 2023), BuildBPS multi-system scores (PUBLIC), Boston MSBA links (DERIVED). Explain API uses Theil–Sen trends + leave-one-out fusion attribution. SIMULATED FCI/work-orders appear only as a labeled Trap overlay.
+- **Options:** (a) keep spotlight engines only, (b) invent synthetic series, (c) pull unused PUBLIC/DERIVED into warehouse + explain.
+- **Why:** (c) — the sqlite already held the depth; the product was under-using it. No fake rows.
+- **Rollback:** Set `WAREHOUSE_SCHEMA_VERSION` back to 2 and drop signal table materialization; APIs become unused.
 
 ### 2026-12-05 — Empty meter match ≠ HOLD; SIMULATED cannot back promise claims
 

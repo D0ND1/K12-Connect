@@ -14,9 +14,10 @@ import {
   type AccountMapResult,
   type MultiAccountBoardRow,
 } from "@/lib/backend/account-map";
+import { materializeSignalTables } from "@/lib/backend/signals";
 
 /** Bump when warehouse DDL changes. ensureWarehouse rebuilds on mismatch. */
-export const WAREHOUSE_SCHEMA_VERSION = 2;
+export const WAREHOUSE_SCHEMA_VERSION = 3;
 
 export type WarehouseMeta = {
   builtAt: string;
@@ -32,6 +33,10 @@ export type WarehouseMeta = {
   districtStudents: number;
   educationMapDeduped: number;
   buildDurationMs: number;
+  enrollmentSeriesRows: number;
+  euiSeriesRows: number;
+  systemRows: number;
+  msbaRows: number;
 };
 
 export type WarehouseIntegrity = {
@@ -90,6 +95,10 @@ function materializeWarehouseInner(started: number): WarehouseMeta {
 
   const runDdl = () => {
     wh.exec(`PRAGMA foreign_keys = OFF`);
+    wh.exec(`DROP TABLE IF EXISTS k12_msba_links`);
+    wh.exec(`DROP TABLE IF EXISTS k12_buildbps_systems`);
+    wh.exec(`DROP TABLE IF EXISTS k12_eui_series`);
+    wh.exec(`DROP TABLE IF EXISTS k12_enrollment_series`);
     wh.exec(`DROP TABLE IF EXISTS k12_account_maps`);
     wh.exec(`DROP TABLE IF EXISTS k12_energy_accounts`);
     wh.exec(`DROP TABLE IF EXISTS k12_slips`);
@@ -264,6 +273,9 @@ function materializeWarehouseInner(started: number): WarehouseMeta {
   // Prove source readability for cold-start ops.
   getSource().prepare("SELECT COUNT(*) as n FROM derived_school_buildings").get();
 
+  // Schema v3: enrollment / BERDO EUI / BuildBPS systems / MSBA links.
+  const signalStats = materializeSignalTables();
+
   const version = createHash("sha1")
     .update(
       [
@@ -271,6 +283,7 @@ function materializeWarehouseInner(started: number): WarehouseMeta {
         entities.length,
         slips.length,
         energyRows.length,
+        signalStats.enrollmentRows,
         Date.now(),
       ].join("|"),
     )
@@ -291,6 +304,10 @@ function materializeWarehouseInner(started: number): WarehouseMeta {
     districtStudents: districtStudents(),
     educationMapDeduped: educationMapDeduped(),
     buildDurationMs: Date.now() - started,
+    enrollmentSeriesRows: signalStats.enrollmentRows,
+    euiSeriesRows: signalStats.euiRows,
+    systemRows: signalStats.systemRows,
+    msbaRows: signalStats.msbaRows,
   };
 
   wh.prepare(
@@ -314,11 +331,12 @@ function schemaVersionOk(meta: WarehouseMeta): boolean {
     .prepare(
       `SELECT name FROM sqlite_master
        WHERE type='table' AND name IN (
-         'k12_buildings','k12_slips','k12_account_maps','k12_energy_accounts'
+         'k12_buildings','k12_slips','k12_account_maps','k12_energy_accounts',
+         'k12_enrollment_series','k12_eui_series','k12_buildbps_systems','k12_msba_links'
        )`,
     )
     .all() as { name: string }[];
-  return tables.length === 4;
+  return tables.length === 8;
 }
 
 export function ensureWarehouse(): WarehouseMeta {
@@ -501,6 +519,14 @@ export function warehouseIntegrity(): WarehouseIntegrity {
   if (foreignKeys !== 1) issues.push("foreign_keys pragma is OFF");
   if (energyAccounts < 1) issues.push("k12_energy_accounts empty");
   if (slips < 1) issues.push("k12_slips empty");
+  const signalTables = wh
+    .prepare(
+      `SELECT COUNT(*) as c FROM sqlite_master WHERE type='table' AND name IN (
+         'k12_enrollment_series','k12_eui_series','k12_buildbps_systems','k12_msba_links'
+       )`,
+    )
+    .get() as { c: number };
+  if (Number(signalTables?.c) < 4) issues.push("signal tables missing (schema v3)");
 
   return {
     ok: issues.length === 0,

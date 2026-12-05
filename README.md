@@ -40,7 +40,8 @@ Built like a facilities **master-data hub** with an anti-ranker decision layer:
 | **Promise-debt** | Softmax attention mass over the unnamed `$664.65M` line. Portfolio debt under uncertainty — **not an appropriation**. |
 | **Evidence fusion** | Reliability-weighted Bayesian-lite posterior. Meter reliability = account-map confidence. Value-of-information flag when mapping would move the fused need. |
 | **Evidence claims** | Every slip/meter/debt/fuse finding gets `claimId` + sourceClass + table + rule (sha1). |
-| **Warehouse** | Schema v2: materializes `k12_buildings`, `k12_slips`, `k12_energy_accounts`, and **full-roster** `k12_account_maps` (141/141) into `k12_warehouse.sqlite`. |
+| **Warehouse** | Schema v3: buildings, slips, energy accounts, full-roster account maps, enrollment/EUI series, BuildBPS systems, MSBA links. |
+| **Explain** | Leave-one-out fusion attribution + Theil–Sen enrollment/EUI trends + BuildBPS/MSBA context — real PUBLIC/DERIVED only. |
 
 Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA-style non-domination), equity+condition capital methods, Bayesian fusion under conflicting evidence, UK DfE estates property model, DOE Energy Data Management Guide, MDM (meaningless keys; never auto-merge).
 
@@ -70,6 +71,9 @@ Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA
 | `GET /api/entities/:id` | One entity + capital + scored meter |
 | `GET /api/evidence?claimId=` | Resolve a claim / evidence id |
 | `GET/POST /api/rebuild` | Rematerialize warehouse |
+| `GET /api/explain?buildingId=` | Decision-grade explanation (attribution + trends + ask) |
+| `GET /api/signals` | District signal board (`?buildingId=`, `?msba=1`) |
+| `GET /api/msba` | Boston MSBA portfolio linked to BPS buildings |
 
 Engine code: `lib/backend/*`. Source DB: `data/schools/schools.sqlite`. Warehouse: `data/schools/k12_warehouse.sqlite` (generated).
 
