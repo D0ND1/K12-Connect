@@ -867,9 +867,21 @@ function renderSchool(building, fuse, desk) {
   renderScoreDialog();
 }
 
+function dedupeRoster(buildings) {
+  // One option per display name — keep the highest student-hours campus
+  // so Mel King / multi-site names don't triple in the picker.
+  const best = new Map();
+  buildings.forEach(function (b) {
+    const key = String(b.name || b.id).toLowerCase();
+    const prev = best.get(key);
+    if (!prev || (b.studentHours || 0) > (prev.studentHours || 0)) best.set(key, b);
+  });
+  return Array.from(best.values());
+}
+
 function fillSchoolSelect(buildings, selectedId) {
   const select = document.getElementById("school-select");
-  const sorted = buildings
+  const sorted = dedupeRoster(buildings)
     .slice()
     .sort(function (a, b) {
       return a.name.localeCompare(b.name);
