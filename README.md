@@ -40,7 +40,7 @@ Built like a facilities **master-data hub** with an anti-ranker decision layer:
 | **Promise-debt** | Softmax attention mass over the unnamed `$664.65M` line. Portfolio debt under uncertainty — **not an appropriation**. |
 | **Evidence fusion** | Reliability-weighted Bayesian-lite posterior. Meter reliability = account-map confidence. Value-of-information flag when mapping would move the fused need. |
 | **Evidence claims** | Every slip/meter/debt/fuse finding gets `claimId` + sourceClass + table + rule (sha1). |
-| **Warehouse** | Materializes `k12_buildings`, `k12_slips`, `k12_account_maps` into `k12_warehouse.sqlite`. |
+| **Warehouse** | Schema v2: materializes `k12_buildings`, `k12_slips`, `k12_energy_accounts`, and **full-roster** `k12_account_maps` (141/141) into `k12_warehouse.sqlite`. |
 
 Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA-style non-domination), equity+condition capital methods, Bayesian fusion under conflicting evidence, UK DfE estates property model, DOE Energy Data Management Guide, MDM (meaningless keys; never auto-merge).
 
@@ -114,7 +114,7 @@ School picker loads every enrolled BPS campus. Health stars use Roland’s 40/25
 ```bash
 npm install
 npm run dev          # http://0.0.0.0:3847
-npm run verify       # asserts Latin #1, Mel King collapse, Peacevale multi-account, unnamed absence
+npm run verify       # SQL evidence + warehouse integrity (maps==buildings, FKs, desk/meter smoke)
 ```
 
 Optional: regenerate static signals snapshot  

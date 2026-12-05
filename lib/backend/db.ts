@@ -16,6 +16,8 @@ let warehouse: DatabaseSync | null = null;
 export function getSource(): DatabaseSync {
   if (!source) {
     source = new DatabaseSync(SOURCE, { readOnly: true });
+    // Source CSVs have no FK DDL; still enable so any future constraints apply.
+    source.exec(`PRAGMA foreign_keys = ON;`);
   }
   return source;
 }
@@ -27,6 +29,8 @@ export function getWarehouse(): DatabaseSync {
     warehouse = new DatabaseSync(WAREHOUSE);
     warehouse.exec(`
       PRAGMA journal_mode=WAL;
+      PRAGMA foreign_keys = ON;
+      PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS meta (
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
@@ -34,6 +38,22 @@ export function getWarehouse(): DatabaseSync {
     `);
   }
   return warehouse;
+}
+
+/** Close warehouse handle (clears dangling tx after failed rebuilds). */
+export function closeWarehouse(): void {
+  if (!warehouse) return;
+  try {
+    warehouse.exec("ROLLBACK");
+  } catch {
+    /* no open transaction */
+  }
+  try {
+    warehouse.close();
+  } catch {
+    /* already closed */
+  }
+  warehouse = null;
 }
 
 export function num(v: unknown): number {

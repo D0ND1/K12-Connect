@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import {
-  mapAccounts,
-  mapAccountsForBuilding,
-  multiAccountBoard,
-} from "@/lib/backend/account-map";
+import { mapAccounts } from "@/lib/backend/account-map";
 import { listEntities, medianEui } from "@/lib/backend/entities";
-import { ensureWarehouse, accountMapFromWarehouse } from "@/lib/backend/warehouse";
+import {
+  ensureWarehouse,
+  accountMapFromWarehouse,
+  multiAccountBoardFromWarehouse,
+} from "@/lib/backend/warehouse";
 
 export async function GET(request: Request) {
   ensureWarehouse();
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   if (board === "multi") {
     return NextResponse.json({
       policy: "DOE shared-meter / multi-meter flags; MDM: never auto-merge",
-      board: multiAccountBoard(20),
+      board: multiAccountBoardFromWarehouse(20),
     });
   }
   return NextResponse.json({

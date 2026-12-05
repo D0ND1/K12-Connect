@@ -7,9 +7,9 @@ import { fuseBuilding } from "@/lib/backend/fuse";
 import {
   accountMapFromWarehouse,
   ensureWarehouse,
+  meterHoldMapsFromWarehouse,
   studentHoursFromWarehouse,
 } from "@/lib/backend/warehouse";
-import { multiAccountBoard } from "@/lib/backend/account-map";
 
 export type DeskLane =
   | "frontier"
@@ -217,37 +217,10 @@ function computeDistrictDesk(): {
   const slips = detectSlips();
   const { frontier } = paretoFrontier();
   const debt = allocatePromiseDebt(20);
-  // Known multi-account / shared-meter probes + any warehouse low-tier maps.
-  // Avoid full-roster account scans (too slow for the desk).
-  const probeIds = [
-    "BPS-124", // TechBoston / Peacevale
-    "BPS-079", // Blackstone / Shawmut
-    "BPS-119", // Latin / Pasteur cluster risk
-    "BPS-049", // Latin Academy
-    "BPS-122", // East Boston High
-    "BPS-046", // Condon
-    "BPS-051", // Murphy
-    "BPS-086", // Tobin
-  ];
-  const meterHolds = probeIds
-    .map((id) => {
-      const e = entities.find((x) => x.id === id);
-      if (!e) return null;
-      const m = accountMapFromWarehouse(id);
-      if (m.utilityAccounts <= 1 && m.tier !== "low") return null;
-      return {
-        id: e.id,
-        name: e.name,
-        address: e.address,
-        gasAccounts: m.gasAccounts,
-        utilityAccounts: m.utilityAccounts,
-        siteNames: m.siteNames,
-        confidence: m.confidence,
-        tier: m.tier,
-        warning: m.warning,
-      };
-    })
-    .filter(Boolean) as ReturnType<typeof multiAccountBoard>;
+  // Full-roster meter holds from warehouse maps (materialized for all buildings).
+  const meterHolds = meterHoldMapsFromWarehouse(40).filter(
+    (m) => m.utilityAccounts > 1 || m.tier === "low",
+  );
   const lanes: Record<DeskLane, DeskItem[]> = {
     frontier: [],
     collapse: [],

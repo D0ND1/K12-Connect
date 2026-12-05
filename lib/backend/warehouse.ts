@@ -1,8 +1,22 @@
 import { createHash } from "node:crypto";
-import { getWarehouse, getSource, sourcePath, warehousePath } from "@/lib/backend/db";
+import {
+  getWarehouse,
+  getSource,
+  closeWarehouse,
+  sourcePath,
+  warehousePath,
+} from "@/lib/backend/db";
 import { invalidateEntities, listEntities, medianEui, districtStudents } from "@/lib/backend/entities";
 import { detectSlips, educationMapDeduped } from "@/lib/backend/capital-slip";
-import { mapAccountsForBuilding } from "@/lib/backend/account-map";
+import {
+  loadEnergyAccountAggregate,
+  mapAccountsForBuilding,
+  type AccountMapResult,
+  type MultiAccountBoardRow,
+} from "@/lib/backend/account-map";
+
+/** Bump when warehouse DDL changes. ensureWarehouse rebuilds on mismatch. */
+export const WAREHOUSE_SCHEMA_VERSION = 2;
 
 export type WarehouseMeta = {
   builtAt: string;
@@ -10,6 +24,9 @@ export type WarehouseMeta = {
   warehousePath: string;
   buildingCount: number;
   slipCount: number;
+  accountMapCount: number;
+  energyAccountCount: number;
+  schemaVersion: number;
   version: string;
   medianEui: number;
   districtStudents: number;
@@ -29,54 +46,100 @@ export function getMeta(): WarehouseMeta | null {
 
 export function materializeWarehouse(): WarehouseMeta {
   invalidateEntities();
+  warm = false;
+  metaCache = null;
+  // Fresh handle — avoids nested-tx errors after a failed rebuild on the singleton.
+  closeWarehouse();
+
   const entities = listEntities();
   const slips = detectSlips();
+  const energyRows = loadEnergyAccountAggregate();
   const wh = getWarehouse();
 
-  wh.exec(`
-    DROP TABLE IF EXISTS k12_buildings;
-    DROP TABLE IF EXISTS k12_slips;
-    DROP TABLE IF EXISTS k12_account_maps;
-    CREATE TABLE k12_buildings (
-      id TEXT PRIMARY KEY,
-      name TEXT,
-      historical_name TEXT,
-      address TEXT,
-      students INTEGER,
-      low_income_pct REAL,
-      severity INTEGER,
-      student_hours INTEGER,
-      equity_hours INTEGER,
-      site_eui REAL,
-      energy_star REAL,
-      boilers TEXT,
-      air TEXT,
-      vent TEXT,
-      payload_json TEXT NOT NULL
+  const runDdl = () => {
+    wh.exec(`PRAGMA foreign_keys = OFF`);
+    wh.exec(`DROP TABLE IF EXISTS k12_account_maps`);
+    wh.exec(`DROP TABLE IF EXISTS k12_energy_accounts`);
+    wh.exec(`DROP TABLE IF EXISTS k12_slips`);
+    wh.exec(`DROP TABLE IF EXISTS k12_buildings`);
+    wh.exec(`PRAGMA foreign_keys = ON`);
+
+    wh.exec(`
+      CREATE TABLE k12_buildings (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        historical_name TEXT,
+        address TEXT,
+        students INTEGER NOT NULL DEFAULT 0,
+        low_income_pct REAL,
+        severity INTEGER NOT NULL DEFAULT 1 CHECK (severity BETWEEN 1 AND 4),
+        student_hours INTEGER NOT NULL DEFAULT 0,
+        equity_hours INTEGER NOT NULL DEFAULT 0,
+        site_eui REAL,
+        energy_star REAL,
+        boilers TEXT,
+        air TEXT,
+        vent TEXT,
+        payload_json TEXT NOT NULL
+      )`);
+    wh.exec(
+      `CREATE INDEX IF NOT EXISTS idx_k12_buildings_hours ON k12_buildings(student_hours DESC)`,
     );
-    CREATE INDEX IF NOT EXISTS idx_k12_buildings_hours ON k12_buildings(student_hours DESC);
-    CREATE INDEX IF NOT EXISTS idx_k12_buildings_equity ON k12_buildings(equity_hours DESC);
-    CREATE TABLE k12_slips (
-      id TEXT PRIMARY KEY,
-      kind TEXT,
-      title TEXT,
-      from_year TEXT,
-      to_year TEXT,
-      from_budget REAL,
-      to_budget REAL,
-      delta_pct REAL,
-      payload_json TEXT NOT NULL
+    wh.exec(
+      `CREATE INDEX IF NOT EXISTS idx_k12_buildings_equity ON k12_buildings(equity_hours DESC)`,
     );
-    CREATE INDEX IF NOT EXISTS idx_k12_slips_kind ON k12_slips(kind);
-    CREATE TABLE k12_account_maps (
-      building_id TEXT PRIMARY KEY,
-      confidence REAL,
-      tier TEXT,
-      gas_accounts INTEGER,
-      utility_accounts INTEGER,
-      payload_json TEXT NOT NULL
+
+    wh.exec(`
+      CREATE TABLE k12_slips (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        from_year TEXT,
+        to_year TEXT,
+        from_budget REAL,
+        to_budget REAL,
+        delta_pct REAL,
+        payload_json TEXT NOT NULL
+      )`);
+    wh.exec(`CREATE INDEX IF NOT EXISTS idx_k12_slips_kind ON k12_slips(kind)`);
+
+    wh.exec(`
+      CREATE TABLE k12_energy_accounts (
+        account_number TEXT NOT NULL,
+        site_name TEXT,
+        energy_type TEXT NOT NULL,
+        street_address TEXT NOT NULL,
+        consumption REAL NOT NULL DEFAULT 0,
+        gas_2021 REAL NOT NULL DEFAULT 0,
+        PRIMARY KEY (account_number, energy_type, street_address)
+      )`);
+    wh.exec(
+      `CREATE INDEX IF NOT EXISTS idx_k12_energy_street ON k12_energy_accounts(street_address)`,
     );
-  `);
+
+    wh.exec(`
+      CREATE TABLE k12_account_maps (
+        building_id TEXT PRIMARY KEY REFERENCES k12_buildings(id),
+        confidence REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
+        tier TEXT NOT NULL CHECK (tier IN ('high', 'medium', 'low')),
+        gas_accounts INTEGER NOT NULL DEFAULT 0 CHECK (gas_accounts >= 0),
+        utility_accounts INTEGER NOT NULL DEFAULT 0 CHECK (utility_accounts >= 0),
+        payload_json TEXT NOT NULL
+      )`);
+    wh.exec(
+      `CREATE INDEX IF NOT EXISTS idx_k12_account_maps_utility ON k12_account_maps(utility_accounts DESC)`,
+    );
+    wh.exec(
+      `CREATE INDEX IF NOT EXISTS idx_k12_account_maps_tier ON k12_account_maps(tier) WHERE utility_accounts > 1 OR tier = 'low'`,
+    );
+  };
+
+  try {
+    runDdl();
+  } catch (err) {
+    closeWarehouse();
+    throw err;
+  }
 
   const insertB = wh.prepare(
     `INSERT INTO k12_buildings(
@@ -88,80 +151,97 @@ export function materializeWarehouse(): WarehouseMeta {
     `INSERT INTO k12_slips(id, kind, title, from_year, to_year, from_budget, to_budget, delta_pct, payload_json)
      VALUES (?,?,?,?,?,?,?,?,?)`,
   );
+  const insertE = wh.prepare(
+    `INSERT INTO k12_energy_accounts(
+      account_number, site_name, energy_type, street_address, consumption, gas_2021
+    ) VALUES (?,?,?,?,?,?)`,
+  );
   const insertA = wh.prepare(
     `INSERT INTO k12_account_maps(building_id, confidence, tier, gas_accounts, utility_accounts, payload_json)
      VALUES (?,?,?,?,?,?)`,
   );
 
-  wh.exec("BEGIN");
-  for (const e of entities) {
-    insertB.run(
-      e.id,
-      e.name,
-      e.historicalName,
-      e.address,
-      e.students2026,
-      e.lowIncomePct,
-      e.severity,
-      e.studentHours,
-      e.equityHours,
-      e.siteEui2023,
-      e.energyStar2023,
-      e.boilers2016,
-      e.airQuality2016,
-      e.ventilation2016,
-      JSON.stringify(e),
-    );
-  }
-  for (const s of slips) {
-    insertS.run(
-      s.id,
-      s.kind,
-      s.title,
-      s.fromYear ?? null,
-      s.toYear ?? null,
-      s.fromBudget ?? null,
-      s.toBudget ?? null,
-      s.deltaPct ?? null,
-      JSON.stringify(s),
-    );
+  try {
+    wh.exec("BEGIN IMMEDIATE");
+    for (const e of entities) {
+      insertB.run(
+        e.id,
+        e.name,
+        e.historicalName,
+        e.address,
+        e.students2026,
+        e.lowIncomePct,
+        e.severity,
+        e.studentHours,
+        e.equityHours,
+        e.siteEui2023,
+        e.energyStar2023,
+        e.boilers2016,
+        e.airQuality2016,
+        e.ventilation2016,
+        JSON.stringify(e),
+      );
+    }
+    for (const s of slips) {
+      insertS.run(
+        s.id,
+        s.kind,
+        s.title,
+        s.fromYear ?? null,
+        s.toYear ?? null,
+        s.fromBudget ?? null,
+        s.toBudget ?? null,
+        s.deltaPct ?? null,
+        JSON.stringify(s),
+      );
+    }
+    for (const row of energyRows) {
+      insertE.run(
+        row.accountNumber,
+        row.siteName,
+        row.energyType,
+        row.streetAddress,
+        row.consumption,
+        row.gas2021,
+      );
+    }
+
+    // Full roster: every building gets a persisted account map (incl. empty/low).
+    for (const e of entities) {
+      const m = mapAccountsForBuilding(e.id, energyRows);
+      insertA.run(
+        e.id,
+        m.confidence,
+        m.tier,
+        m.gasAccounts,
+        m.utilityAccounts,
+        JSON.stringify(m),
+      );
+    }
+    wh.exec("COMMIT");
+  } catch (err) {
+    try {
+      wh.exec("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    closeWarehouse();
+    throw err;
   }
 
-  // Precompute account maps for spotlight buildings only (cost control)
-  const spotlight = new Set(
-    [
-      ...entities
-        .slice()
-        .sort((a, b) => b.studentHours - a.studentHours)
-        .slice(0, 15)
-        .map((e) => e.id),
-      ...entities
-        .filter((e) =>
-          /techboston|blackstone|melvin|mckinley|latin school/i.test(
-            `${e.name} ${e.historicalName}`,
-          ),
-        )
-        .map((e) => e.id),
-    ],
-  );
-  for (const id of spotlight) {
-    const m = mapAccountsForBuilding(id);
-    insertA.run(
-      id,
-      m.confidence,
-      m.tier,
-      m.gasAccounts,
-      m.utilityAccounts,
-      JSON.stringify(m),
-    );
-  }
-  wh.exec("COMMIT");
-
-  // Touch source to prove readability / index advice on ephemeral session
+  // Prove source readability for cold-start ops.
   getSource().prepare("SELECT COUNT(*) as n FROM derived_school_buildings").get();
 
   const version = createHash("sha1")
-    .update(String(entities.length) + String(slips.length) + String(Date.now()))
+    .update(
+      [
+        WAREHOUSE_SCHEMA_VERSION,
+        entities.length,
+        slips.length,
+        energyRows.length,
+        Date.now(),
+      ].join("|"),
+    )
     .digest("hex")
     .slice(0, 10);
 
@@ -171,6 +251,9 @@ export function materializeWarehouse(): WarehouseMeta {
     warehousePath: warehousePath(),
     buildingCount: entities.length,
     slipCount: slips.length,
+    accountMapCount: entities.length,
+    energyAccountCount: energyRows.length,
+    schemaVersion: WAREHOUSE_SCHEMA_VERSION,
     version,
     medianEui: medianEui(),
     districtStudents: districtStudents(),
@@ -181,25 +264,45 @@ export function materializeWarehouse(): WarehouseMeta {
     `INSERT INTO meta(key, value) VALUES('last', ?)
      ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
   ).run(JSON.stringify(meta));
+  wh.prepare(
+    `INSERT INTO meta(key, value) VALUES('schema_version', ?)
+     ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+  ).run(String(WAREHOUSE_SCHEMA_VERSION));
 
   warm = true;
   metaCache = meta;
   return meta;
 }
 
+function schemaVersionOk(meta: WarehouseMeta): boolean {
+  if (meta.schemaVersion !== WAREHOUSE_SCHEMA_VERSION) return false;
+  const wh = getWarehouse();
+  const tables = wh
+    .prepare(
+      `SELECT name FROM sqlite_master
+       WHERE type='table' AND name IN (
+         'k12_buildings','k12_slips','k12_account_maps','k12_energy_accounts'
+       )`,
+    )
+    .all() as { name: string }[];
+  return tables.length === 4;
+}
+
 export function ensureWarehouse(): WarehouseMeta {
-  if (metaCache && warm) return metaCache;
+  if (metaCache && warm && schemaVersionOk(metaCache)) return metaCache;
   const wh = getWarehouse();
   const row = wh.prepare(`SELECT value FROM meta WHERE key='last'`).get() as
     | { value: string }
     | undefined;
   if (row?.value) {
     try {
-      metaCache = JSON.parse(row.value) as WarehouseMeta;
-      warm = true;
-      // Ensure entities cache filled
-      listEntities();
-      return metaCache;
+      const parsed = JSON.parse(row.value) as WarehouseMeta;
+      if (schemaVersionOk(parsed)) {
+        metaCache = parsed;
+        warm = true;
+        listEntities();
+        return metaCache;
+      }
     } catch {
       /* rebuild */
     }
@@ -228,12 +331,80 @@ export function slipsFromWarehouse() {
   return rows.map((r) => JSON.parse(r.j));
 }
 
-export function accountMapFromWarehouse(buildingId: string) {
+export function accountMapFromWarehouse(buildingId: string): AccountMapResult {
   ensureWarehouse();
   const wh = getWarehouse();
   const row = wh
     .prepare(`SELECT payload_json as j FROM k12_account_maps WHERE building_id=?`)
     .get(buildingId) as { j: string } | undefined;
-  if (row?.j) return JSON.parse(row.j);
+  if (row?.j) return JSON.parse(row.j) as AccountMapResult;
+  // Should not happen after full materialize — live fallback for safety.
   return mapAccountsForBuilding(buildingId);
+}
+
+/** Multi-account / shared-meter board from warehouse — O(maps), not O(energy×buildings). */
+export function multiAccountBoardFromWarehouse(limit = 20): MultiAccountBoardRow[] {
+  ensureWarehouse();
+  const wh = getWarehouse();
+  const rows = wh
+    .prepare(
+      `SELECT b.id, b.name, b.address, a.payload_json as j
+       FROM k12_account_maps a
+       JOIN k12_buildings b ON b.id = a.building_id
+       WHERE a.utility_accounts > 1
+       ORDER BY a.utility_accounts DESC, a.gas_accounts DESC
+       LIMIT ?`,
+    )
+    .all(limit) as { id: string; name: string; address: string; j: string }[];
+
+  return rows.map((r) => {
+    const m = JSON.parse(r.j) as AccountMapResult;
+    return {
+      id: r.id,
+      name: r.name,
+      address: r.address || "",
+      gasAccounts: m.gasAccounts,
+      utilityAccounts: m.utilityAccounts,
+      siteNames: m.siteNames,
+      confidence: m.confidence,
+      tier: m.tier,
+      warning: m.warning,
+    };
+  });
+}
+
+/** Meter-hold candidates: multi-account or explicit low-tier maps. */
+export function meterHoldMapsFromWarehouse(limit = 40): MultiAccountBoardRow[] {
+  ensureWarehouse();
+  const wh = getWarehouse();
+  const rows = wh
+    .prepare(
+      `SELECT b.id, b.name, b.address, a.payload_json as j, a.utility_accounts, a.tier
+       FROM k12_account_maps a
+       JOIN k12_buildings b ON b.id = a.building_id
+       WHERE a.utility_accounts > 1 OR a.tier = 'low'
+       ORDER BY a.utility_accounts DESC, a.confidence ASC
+       LIMIT ?`,
+    )
+    .all(limit) as {
+    id: string;
+    name: string;
+    address: string;
+    j: string;
+  }[];
+
+  return rows.map((r) => {
+    const m = JSON.parse(r.j) as AccountMapResult;
+    return {
+      id: r.id,
+      name: r.name,
+      address: r.address || "",
+      gasAccounts: m.gasAccounts,
+      utilityAccounts: m.utilityAccounts,
+      siteNames: m.siteNames,
+      confidence: m.confidence,
+      tier: m.tier,
+      warning: m.warning,
+    };
+  });
 }

@@ -1,14 +1,15 @@
-import { getSource, num } from "@/lib/backend/db";
+import { getSource, getWarehouse, num } from "@/lib/backend/db";
 import { getEntity, listEntities, type BuildingEntity } from "@/lib/backend/entities";
 import { tokenize } from "@/lib/backend/normalize";
 import { cite, claim, type Claim } from "@/lib/backend/evidence";
 
-export type AccountRow = {
+export type EnergyAccountRow = {
   accountNumber: string;
   siteName: string;
   energyType: string;
+  streetAddress: string;
   consumption: number;
-  year: string | null;
+  gas2021: number;
 };
 
 export type AccountMapResult = {
@@ -27,55 +28,88 @@ export type AccountMapResult = {
   accounts: { accountNumber: string; siteName: string; energyType: string; share: number }[];
 };
 
-/**
- * DOE energy-data guidance: match meters to assets; flag multi-meter / shared-meter.
- * MDM guidance: probabilistic match ranks review queue — never auto-merges.
- */
-export function mapAccountsForBuilding(buildingId: string): AccountMapResult {
-  const entity = getEntity(buildingId);
-  const fragment =
-    entity?.street.fragment ||
-    (entity?.address ? tokenize(entity.address)[0] : "") ||
-    buildingId;
-  return mapAccounts(fragment, entity);
-}
+export type MultiAccountBoardRow = {
+  id: string;
+  name: string;
+  address: string;
+  gasAccounts: number;
+  utilityAccounts: number;
+  siteNames: string[];
+  confidence: number;
+  tier: "high" | "medium" | "low";
+  warning: string | null;
+};
 
-export function mapAccounts(
-  addressFragment: string,
-  entity: BuildingEntity | null = null,
-): AccountMapResult {
+/**
+ * One-pass aggregate of BPS energy ledger (~150k monthly → ~1–2k account×street rows).
+ * Used to materialize every building's account map without N table scans.
+ */
+export function loadEnergyAccountAggregate(): EnergyAccountRow[] {
   const db = getSource();
-  const like = `%${addressFragment}%`;
+  // Collapse to account×type×street (site name may vary across invoices).
   const rows = db
     .prepare(
-      `SELECT AccountNumber as acct, SiteName as site, EnergyTypeName as typ,
-              InvoiceDate as dt, TotalConsumption as cons
+      `SELECT AccountNumber as acct,
+              MAX(SiteName) as site,
+              EnergyTypeName as typ,
+              StreetAddress as street,
+              SUM(CAST(TotalConsumption AS REAL)) as cons,
+              SUM(
+                CASE
+                  WHEN InvoiceDate LIKE '%2021%'
+                   AND lower(COALESCE(EnergyTypeName,'')) LIKE '%gas%'
+                  THEN CAST(TotalConsumption AS REAL)
+                  ELSE 0
+                END
+              ) as gas2021
        FROM public_energy_monthly_bps
-       WHERE StreetAddress LIKE ?`,
+       WHERE AccountNumber IS NOT NULL AND TRIM(AccountNumber) != ''
+         AND StreetAddress IS NOT NULL AND TRIM(StreetAddress) != ''
+       GROUP BY AccountNumber, EnergyTypeName, StreetAddress`,
     )
-    .all(like) as Record<string, unknown>[];
+    .all() as Record<string, unknown>[];
 
+  return rows.map((r) => ({
+    accountNumber: String(r.acct || ""),
+    siteName: String(r.site || "").trim(),
+    energyType: String(r.typ || ""),
+    streetAddress: String(r.street || ""),
+    consumption: num(r.cons),
+    gas2021: num(r.gas2021),
+  }));
+}
+
+function rowsMatchingFragment(
+  rows: EnergyAccountRow[],
+  addressFragment: string,
+): EnergyAccountRow[] {
+  const frag = addressFragment.toLowerCase();
+  if (!frag) return [];
+  return rows.filter((r) => r.streetAddress.toLowerCase().includes(frag));
+}
+
+function scoreAccountMap(
+  addressFragment: string,
+  matched: EnergyAccountRow[],
+  entity: BuildingEntity | null,
+): AccountMapResult {
   const gas = new Map<string, { site: string; cons: number }>();
   const all = new Set<string>();
   const sites = new Set<string>();
   let gas2021 = 0;
   let gasTotal = 0;
 
-  for (const r of rows) {
-    const acct = String(r.acct || "");
-    const typ = String(r.typ || "").toLowerCase();
-    const site = String(r.site || "").trim();
-    const dt = String(r.dt || "");
-    const cons = num(r.cons);
-    if (acct) all.add(acct);
-    if (site) sites.add(site);
-    if (typ.includes("gas") && acct) {
-      const cur = gas.get(acct) || { site, cons: 0 };
-      cur.cons += cons;
-      if (site) cur.site = site;
-      gas.set(acct, cur);
-      gasTotal += cons;
-      if (/\b2021\b/.test(dt)) gas2021 += cons;
+  for (const r of matched) {
+    if (r.accountNumber) all.add(r.accountNumber);
+    if (r.siteName) sites.add(r.siteName);
+    const isGas = r.energyType.toLowerCase().includes("gas");
+    if (isGas && r.accountNumber) {
+      const cur = gas.get(r.accountNumber) || { site: r.siteName, cons: 0 };
+      cur.cons += r.consumption;
+      if (r.siteName) cur.site = r.siteName;
+      gas.set(r.accountNumber, cur);
+      gasTotal += r.consumption;
+      gas2021 += r.gas2021;
     }
   }
 
@@ -95,7 +129,6 @@ export function mapAccounts(
     .sort((a, b) => b.share - a.share);
   if (accountShares[0]) topGasShare = accountShares[0].share / 100;
 
-  // Name overlap between entity and site names
   const nameTokens = new Set(
     entity ? tokenize(`${entity.name} ${entity.historicalName}`) : [],
   );
@@ -116,7 +149,6 @@ export function mapAccounts(
     tier = "low";
     warning =
       "Multiple utility accounts / site names share this address. Do not attribute a spike to one boiler — queue for Public Facilities account map (never auto-merge).";
-    // Concentration can raise confidence slightly for triage, not for auto-merge
     if (topGasShare != null && topGasShare >= 0.8) {
       confidence = 0.35;
       warning += ` One account holds ~${Math.round(topGasShare * 100)}% of matched gas — still not auto-merged.`;
@@ -182,11 +214,100 @@ export function mapAccounts(
   };
 }
 
-export function multiAccountBoard(limit = 20) {
-  // Derive from known building streets — expensive if naive; sample entities with street fragments
+/**
+ * DOE energy-data guidance: match meters to assets; flag multi-meter / shared-meter.
+ * MDM guidance: probabilistic match ranks review queue — never auto-merges.
+ */
+export function mapAccountsForBuilding(
+  buildingId: string,
+  energyRows?: EnergyAccountRow[],
+): AccountMapResult {
+  const entity = getEntity(buildingId);
+  const fragment =
+    entity?.street.fragment ||
+    (entity?.address ? tokenize(entity.address)[0] : "") ||
+    buildingId;
+  if (energyRows) {
+    return scoreAccountMap(fragment, rowsMatchingFragment(energyRows, fragment), entity);
+  }
+  return mapAccounts(fragment, entity);
+}
+
+export function mapAccounts(
+  addressFragment: string,
+  entity: BuildingEntity | null = null,
+): AccountMapResult {
+  // Prefer warehouse energy summary when warm (avoids 150k-row scans).
+  try {
+    const wh = getWarehouse();
+    const has = wh
+      .prepare(
+        `SELECT 1 as ok FROM sqlite_master WHERE type='table' AND name='k12_energy_accounts'`,
+      )
+      .get() as { ok: number } | undefined;
+    if (has?.ok) {
+      const like = `%${addressFragment}%`;
+      const rows = wh
+        .prepare(
+          `SELECT account_number as accountNumber, site_name as siteName,
+                  energy_type as energyType, street_address as streetAddress,
+                  consumption, gas_2021 as gas2021
+           FROM k12_energy_accounts
+           WHERE street_address LIKE ?`,
+        )
+        .all(like) as EnergyAccountRow[];
+      return scoreAccountMap(addressFragment, rows, entity);
+    }
+  } catch {
+    /* fall through to source */
+  }
+
+  const db = getSource();
+  const like = `%${addressFragment}%`;
+  const rows = db
+    .prepare(
+      `SELECT AccountNumber as acct, SiteName as site, EnergyTypeName as typ,
+              StreetAddress as street, InvoiceDate as dt, TotalConsumption as cons
+       FROM public_energy_monthly_bps
+       WHERE StreetAddress LIKE ?`,
+    )
+    .all(like) as Record<string, unknown>[];
+
+  const asEnergy: EnergyAccountRow[] = [];
+  const byKey = new Map<string, EnergyAccountRow>();
+  for (const r of rows) {
+    const accountNumber = String(r.acct || "");
+    const siteName = String(r.site || "").trim();
+    const energyType = String(r.typ || "");
+    const streetAddress = String(r.street || "");
+    const key = `${accountNumber}|${energyType}|${streetAddress}`;
+    const cons = num(r.cons);
+    const dt = String(r.dt || "");
+    const cur = byKey.get(key) || {
+      accountNumber,
+      siteName,
+      energyType,
+      streetAddress,
+      consumption: 0,
+      gas2021: 0,
+    };
+    cur.consumption += cons;
+    if (/\b2021\b/.test(dt) && energyType.toLowerCase().includes("gas")) {
+      cur.gas2021 += cons;
+    }
+    if (siteName) cur.siteName = siteName;
+    byKey.set(key, cur);
+  }
+  for (const v of byKey.values()) asEnergy.push(v);
+  return scoreAccountMap(addressFragment, asEnergy, entity);
+}
+
+/** Live fallback — prefer multiAccountBoardFromWarehouse after materialize. */
+export function multiAccountBoard(limit = 20): MultiAccountBoardRow[] {
   const entities = listEntities().filter((e) => e.street.fragment);
+  const energy = loadEnergyAccountAggregate();
   const scored = entities.map((e) => {
-    const m = mapAccountsForBuilding(e.id);
+    const m = mapAccountsForBuilding(e.id, energy);
     return {
       id: e.id,
       name: e.name,

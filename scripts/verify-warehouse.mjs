@@ -1,0 +1,139 @@
+/**
+ * Warehouse integrity checks against a real SQLite file.
+ * Runs materialize in-process via dynamic import of compiled path is hard —
+ * so this script uses node:sqlite + the same SQL contracts, then hits live APIs.
+ */
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const whPath = path.join(root, "data/schools/k12_warehouse.sqlite");
+const baseUrl = process.env.K12_BASE || "http://127.0.0.1:3847";
+
+const checks = [];
+function assert(name, cond, detail) {
+  checks.push({ name, ok: !!cond, detail });
+  if (!cond) console.error("FAIL", name, detail ?? "");
+  else console.log("ok  ", name, detail ?? "");
+}
+
+// Force rebuild through the running app so DDL matches TypeScript.
+let rebuilt = false;
+try {
+  const res = await fetch(`${baseUrl}/api/rebuild`);
+  const body = await res.json();
+  rebuilt = res.ok && body?.ok === true;
+  assert(
+    "Rebuild API succeeds",
+    rebuilt,
+    `status=${res.status} maps=${body?.meta?.accountMapCount} schema=${body?.meta?.schemaVersion}`,
+  );
+  assert(
+    "Rebuild: account maps == buildings",
+    body?.meta?.accountMapCount === body?.meta?.buildingCount &&
+      body?.meta?.buildingCount >= 140,
+    `buildings=${body?.meta?.buildingCount} maps=${body?.meta?.accountMapCount}`,
+  );
+  assert(
+    "Rebuild: schema version 2",
+    body?.meta?.schemaVersion === 2,
+    String(body?.meta?.schemaVersion),
+  );
+  assert(
+    "Rebuild: energy accounts materialized",
+    (body?.meta?.energyAccountCount || 0) >= 1000,
+    String(body?.meta?.energyAccountCount),
+  );
+} catch (e) {
+  assert("Rebuild API succeeds", false, e?.message || String(e));
+}
+
+const wh = new DatabaseSync(whPath);
+wh.exec("PRAGMA foreign_keys = ON;");
+
+const buildings = wh.prepare("SELECT COUNT(*) as c FROM k12_buildings").get();
+const maps = wh.prepare("SELECT COUNT(*) as c FROM k12_account_maps").get();
+const slips = wh.prepare("SELECT COUNT(*) as c FROM k12_slips").get();
+const energy = wh.prepare("SELECT COUNT(*) as c FROM k12_energy_accounts").get();
+const orphanMaps = wh
+  .prepare(
+    `SELECT COUNT(*) as c FROM k12_account_maps a
+     LEFT JOIN k12_buildings b ON b.id = a.building_id
+     WHERE b.id IS NULL`,
+  )
+  .get();
+const multi = wh
+  .prepare(
+    `SELECT COUNT(*) as c FROM k12_account_maps WHERE utility_accounts > 1`,
+  )
+  .get();
+const fk = wh.prepare("PRAGMA foreign_keys").get();
+const schema = wh
+  .prepare(`SELECT value FROM meta WHERE key='schema_version'`)
+  .get();
+
+assert("Warehouse buildings ≥ 140", Number(buildings?.c) >= 140, buildings?.c);
+assert(
+  "Warehouse maps == buildings",
+  Number(maps?.c) === Number(buildings?.c),
+  `maps=${maps?.c} buildings=${buildings?.c}`,
+);
+assert("Warehouse slips ≥ 50", Number(slips?.c) >= 50, slips?.c);
+assert("Warehouse energy accounts ≥ 1000", Number(energy?.c) >= 1000, energy?.c);
+assert("No orphan account maps", Number(orphanMaps?.c) === 0, orphanMaps?.c);
+assert("Multi-account maps exist", Number(multi?.c) >= 5, multi?.c);
+assert("foreign_keys ON", Number(fk?.foreign_keys) === 1, fk?.foreign_keys);
+assert("meta schema_version=2", String(schema?.value) === "2", schema?.value);
+
+// Known probes must still flag multi-account after full materialize
+const peace = wh
+  .prepare(
+    `SELECT utility_accounts, gas_accounts, tier FROM k12_account_maps WHERE building_id='BPS-124'`,
+  )
+  .get();
+const blackstone = wh
+  .prepare(
+    `SELECT utility_accounts, gas_accounts, tier FROM k12_account_maps WHERE building_id='BPS-079'`,
+  )
+  .get();
+assert(
+  "TechBoston (Peacevale) multi-utility map",
+  Number(peace?.utility_accounts) >= 2,
+  JSON.stringify(peace),
+);
+assert(
+  "Blackstone (Shawmut) multi-utility map",
+  Number(blackstone?.utility_accounts) >= 2,
+  JSON.stringify(blackstone),
+);
+
+try {
+  const board = await fetch(`${baseUrl}/api/meter?board=multi`).then((r) => r.json());
+  assert(
+    "Meter board from warehouse",
+    Array.isArray(board.board) && board.board.length >= 5,
+    `n=${board.board?.length}`,
+  );
+  const desk = await fetch(`${baseUrl}/api/desk`).then((r) => r.json());
+  assert(
+    "Desk meter holds from full maps",
+    (desk.stats?.meterHolds || 0) >= 2,
+    `meterHolds=${desk.stats?.meterHolds}`,
+  );
+  assert(
+    "Desk still multi-lane",
+    (desk.stats?.collapses || 0) >= 5 && (desk.stats?.grows || 0) >= 3,
+    `collapses=${desk.stats?.collapses} grows=${desk.stats?.grows}`,
+  );
+} catch (e) {
+  assert("Live API warehouse smoke", false, e?.message || String(e));
+}
+
+const failed = checks.filter((c) => !c.ok);
+if (failed.length) {
+  console.error(`\n${failed.length} warehouse verification failure(s)`);
+  process.exit(1);
+}
+console.log(`\n${checks.length} warehouse checks passed.`);
+wh.close?.();
