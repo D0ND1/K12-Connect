@@ -10,6 +10,7 @@
     "build": "next build",
     "build:warehouse": "node --experimental-sqlite --import tsx scripts/build-warehouse.mjs",
     "build:vercel": "npm run build:warehouse && next build",
+    "build:pages": "node --experimental-sqlite --import tsx scripts/build-pages.mjs",
     "start": "REBUILD_TOKEN=${REBUILD_TOKEN:-local-dev} next start -H 0.0.0.0 -p 3847",
     "lint": "eslint",
     "verify": "REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-engine.mjs && REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-warehouse.mjs && REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-evidence.mjs && REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-api-matrix.mjs",

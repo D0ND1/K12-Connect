@@ -1,4 +1,15 @@
-# Deploy K12-Connect on Vercel
+# Deploy K12-Connect
+
+The public site is **GitHub Pages**: the Roland school-health map and the capital desk, with the Boston ledgers baked in at build time. Pages serves files only, so `npm run build:pages` writes the same JSON the app reads from `/api/buildings`, `/api/desk`, `/api/fuse`, and `/api/briefs`.
+
+```bash
+npm ci
+npm run build:pages    # writes ./site
+```
+
+Pushing `cursor/roland-map-9651` or `main` runs `.github/workflows/pages.yml`, which publishes `./site` to the `gh-pages` branch. The site is `https://d0nd1.github.io/K12-Connect/`.
+
+# API host on Vercel
 
 ## Why this shape
 

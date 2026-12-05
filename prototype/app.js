@@ -1,4 +1,21 @@
 /* K12-Connect · Roland school-health UX, live-wired to /api/* */
+function apiUrl(path) {
+  const root = document.documentElement.getAttribute("data-static");
+  if (!root) return path;
+  if (path.indexOf("/api/buildings") === 0) return root + "data/buildings.json";
+  if (path.indexOf("/api/desk") === 0) return root + "data/desk.json";
+  if (path.indexOf("/api/briefs") === 0) return root + "data/briefs.json";
+  if (path.indexOf("/api/fuse") === 0) {
+    const q = path.split("buildingId=")[1] || "";
+    const id = decodeURIComponent(q.split("&")[0]);
+    return root + "data/fuse/" + id + ".json";
+  }
+  return path;
+}
+
+function deskHref() {
+  return document.documentElement.getAttribute("data-static") ? "desk/" : "/desk";
+}
 
 const PROJECT_PALETTE = [
   { emoji: "🏠", color: "#ef6a32", tint: "#ffe1d2" },
@@ -117,7 +134,7 @@ function openSchool(id, fitMap) {
   const url = new URL(window.location.href);
   url.searchParams.set("school", next.id);
   window.history.replaceState({}, "", url);
-  fetch("/api/fuse?buildingId=" + encodeURIComponent(next.id))
+  fetch(apiUrl("/api/fuse?buildingId=" + encodeURIComponent(next.id)))
     .then(function (r) {
       return r.ok ? r.json() : null;
     })
@@ -935,7 +952,7 @@ function renderScoreDialog() {
   const sample = element(
     "p",
     "note",
-    "Live factors from Boston ledgers via /api/buildings and /api/fuse. Press Escape to close. Open /desk for the district capital queue.",
+    "Live factors from Boston ledgers. Press Escape to close. Open the capital desk for the district queue.",
   );
 
   sheet.replaceChildren(top, title, intro, list, formula, sample);
@@ -993,7 +1010,7 @@ function renderSchool(building, fuse, desk) {
       (building.studentHours || 0) +
       " student-hours" +
       (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "") +
-      ". Capital desk: /desk",
+      ". Capital desk: " + deskHref(),
   };
 
   projects = projectsForBuilding(building.id, desk);
@@ -1091,8 +1108,8 @@ async function boot() {
   showBanner("loading", "Connecting Boston school ledgers…");
   try {
     const [buildingsRes, deskRes] = await Promise.all([
-      fetch("/api/buildings"),
-      fetch("/api/desk"),
+      fetch(apiUrl("/api/buildings")),
+      fetch(apiUrl("/api/desk")),
     ]);
     if (!buildingsRes.ok) throw new Error("buildings " + buildingsRes.status);
     if (!deskRes.ok) throw new Error("desk " + deskRes.status);
@@ -1110,7 +1127,7 @@ async function boot() {
     let fuse = null;
     try {
       const fuseRes = await fetch(
-        "/api/fuse?buildingId=" + encodeURIComponent(selected.id),
+        apiUrl("/api/fuse?buildingId=" + encodeURIComponent(selected.id)),
       );
       if (fuseRes.ok) fuse = await fuseRes.json();
     } catch (e) {
@@ -1128,7 +1145,7 @@ async function boot() {
         (error && error.message ? error.message : "error") +
         "). Is the K12-Connect API running?",
     );
-    renderNote("Live API unavailable. Open /desk once the server is up.");
+    renderNote("Ledgers did not load. Open the capital desk if this site already has a snapshot.");
   }
 }
 
