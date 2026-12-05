@@ -7,6 +7,7 @@ import {
   STATUS_LABEL,
   studentsLabel,
   builtOn,
+  closingLine,
   type QueueStatus,
   type SchoolCase,
   type LockState,
@@ -82,21 +83,33 @@ function lockWord(state: LockState) {
 
 function briefFor(item: SchoolCase) {
   return [
-    item.title,
+    "NAMED — case memo",
+    `Checked: ${builtOn}`,
     "",
+    item.title,
+    `Status: ${STATUS_LABEL[item.status]}`,
+    "",
+    "QUESTION",
     item.ask,
     "",
-    `Students: ${studentsLabel(item.students)} (${item.studentLabel})`,
-    item.lowIncomePct != null ? `Low-income share: ${item.lowIncomePct}%` : null,
-    `On event map: ${money(item.fileDollars)}`,
-    item.planDollars != null ? `On adopted plan: ${money(item.planDollars)}` : null,
-    item.spentLabel,
-    `Window: ${item.window}`,
-    "",
-    `Who: ${item.desk.who}`,
+    "TO",
+    item.desk.who,
     item.desk.seat,
     item.desk.does,
     "",
+    "NUMBERS",
+    `Students: ${studentsLabel(item.students)} (${item.studentLabel})`,
+    item.lowIncomePct != null ? `Low-income share: ${item.lowIncomePct}%` : null,
+    `Event map: ${money(item.fileDollars)}`,
+    item.planDollars != null ? `Adopted plan: ${money(item.planDollars)}` : null,
+    item.spentLabel,
+    `Window: ${item.window}`,
+    "",
+    "RANKER TRAP",
+    `Ranker sees: ${item.trap.rankerSees}`,
+    `NAMED sees: ${item.trap.namedSees}`,
+    "",
+    "EVIDENCE",
     `Ledger — ${item.locks.ledger.body}`,
     "",
     `Kids — ${item.locks.kids.body}`,
@@ -104,8 +117,17 @@ function briefFor(item: SchoolCase) {
     `Meter — ${item.locks.meter.body}`,
     "",
     `Who — ${item.locks.who.body}`,
+    "",
+    "SOURCES",
+    ...item.sources.map((source) =>
+      source.href
+        ? `- ${source.label}: ${source.detail} (${source.href})`
+        : `- ${source.label}: ${source.detail}`
+    ),
+    "",
+    closingLine,
   ]
-    .filter(Boolean)
+    .filter((line) => line !== null)
     .join("\n");
 }
 
@@ -147,9 +169,8 @@ export function Desk() {
             </p>
             <h1 className="mt-2 text-4xl leading-[0.95] font-medium sm:text-5xl">NAMED</h1>
             <p className="mt-3 max-w-xl text-base leading-relaxed text-foreground/80 sm:text-lg">
-              Which school is this money for? Each case lines up the plan, the
-              students still there, and the funding path — then names who can
-              still answer. No fake workflow.
+              {closingLine} Each case lines up plan, students, and funding path —
+              then names who can still answer.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border sm:min-w-[340px]">
@@ -263,6 +284,20 @@ export function Desk() {
             <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-foreground/85">
               {selected.summary}
             </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-border bg-muted/40 px-3 py-3">
+                <p className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground">
+                  What a ranker sees
+                </p>
+                <p className="mt-1 text-sm leading-relaxed">{selected.trap.rankerSees}</p>
+              </div>
+              <div className="rounded-lg border border-foreground/20 bg-background px-3 py-3">
+                <p className="text-[11px] tracking-[0.14em] uppercase text-muted-foreground">
+                  What NAMED surfaces
+                </p>
+                <p className="mt-1 text-sm leading-relaxed">{selected.trap.namedSees}</p>
+              </div>
+            </div>
           </div>
 
           <div className="grid gap-px border-b border-border bg-border sm:grid-cols-4">
@@ -315,7 +350,7 @@ export function Desk() {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={copyBrief}>
-                {copied ? "Copied" : "Copy this case"}
+                {copied ? "Memo copied" : "Copy memo"}
               </Button>
               {copyError && (
                 <span className="text-sm text-destructive">{copyError}</span>
@@ -349,6 +384,12 @@ export function Desk() {
           </div>
         </article>
       </main>
+
+      <footer className="border-t border-border">
+        <p className="mx-auto max-w-6xl px-4 py-5 font-heading text-lg leading-snug text-foreground/85 sm:px-6 sm:text-xl">
+          {closingLine}
+        </p>
+      </footer>
     </div>
   );
 }
