@@ -696,8 +696,18 @@ function firstEmail() {
   return null;
 }
 
+function isRealEmail(email) {
+  if (!email) return false;
+  const value = String(email).trim().toLowerCase();
+  if (value.indexOf("@") === -1) return false;
+  // Never surface prototype placeholder inboxes on the live path.
+  if (value.indexOf("@demo.k12connect.example") !== -1) return false;
+  if (value.indexOf("example.com") !== -1) return false;
+  return true;
+}
+
 function emailButton(name, email, projectName) {
-  if (!email) return null;
+  if (!isRealEmail(email)) return null;
   var link = document.createElement("a");
   link.className = "email-button";
   link.href = "mailto:" + email + "?subject=" + encodeURIComponent("Question about " + projectName + " at " + school.name);
@@ -710,7 +720,7 @@ function emailButton(name, email, projectName) {
 function contactItem(label, name, email, projectName) {
   const wrap = element("div");
   const dd = element("dd", "contact");
-  dd.append(element("span", "contact-name", name));
+  dd.append(element("span", "contact-name", name || "Not on file"));
   const mail = emailButton(name, email, projectName);
   if (mail) dd.append(mail);
   wrap.append(element("dt", null, label), dd);
@@ -788,9 +798,16 @@ function renderProjects(items) {
   const list = document.getElementById("project-list");
   const heading = document.getElementById("repairs-heading");
   if (heading) {
-    heading.textContent = items.length
-      ? "Fixes in progress"
-      : "Suggest an improvement";
+    const allProposed =
+      items.length > 0 &&
+      items.every(function (project) {
+        return project.liveSource && project.liveSource.mode === "adaptive";
+      });
+    heading.textContent = !items.length
+      ? "Suggest an improvement"
+      : allProposed
+        ? "Proposed next fixes"
+        : "Fixes in progress";
   }
   if (!items.length) {
     list.classList.remove("is-odd");
@@ -812,7 +829,11 @@ function renderProjects(items) {
     info.type = "button";
     info.setAttribute(
       "aria-label",
-      "How " + project.name + " percent complete is calculated",
+      "How " +
+        project.name +
+        " percent " +
+        (project.progressLabel || "complete") +
+        " is calculated",
     );
     info.setAttribute("aria-haspopup", "dialog");
     info.setAttribute("aria-controls", "info-dialog");
@@ -835,19 +856,45 @@ function renderProjects(items) {
     track.setAttribute("aria-valuemin", "0");
     track.setAttribute("aria-valuemax", "100");
     track.setAttribute("aria-valuenow", String(percent));
-    track.setAttribute("aria-label", project.name + ", " + percent + " percent complete");
+    const progressNoun =
+      project.progressLabel ||
+      (project.liveSource && project.liveSource.mode === "adaptive"
+        ? "programming"
+        : "complete");
+    track.setAttribute(
+      "aria-label",
+      project.name + ", " + percent + " percent " + progressNoun,
+    );
 
     const fill = element("div", "fill");
     fill.style.width = percent + "%";
     fill.style.background = project.color;
     track.append(fill);
 
-    row.append(track, element("span", "pct", percent + "%"));
+    const pct = element("span", "pct", percent + "%");
+    if (project.progressHint) {
+      pct.title = project.progressHint;
+    }
+    row.append(track, pct);
+
+    if (project.progressHint) {
+      card.append(element("p", "progress-hint", project.progressHint));
+    }
 
     const meta = element("dl", "meta");
     meta.append(
-      contactItem("Contractor", project.contractor, project.contractorEmail, project.name),
-      contactItem("Board member", project.boardMember, project.boardEmail, project.name),
+      contactItem(
+        project.ownerLabel || "Contractor",
+        project.contractor,
+        project.contractorEmail,
+        project.name,
+      ),
+      contactItem(
+        project.windowLabel || "Board member",
+        project.boardMember,
+        project.boardEmail,
+        project.name,
+      ),
     );
 
     card.append(row, meta);
@@ -969,7 +1016,7 @@ function renderBudget() {
       "p",
       "budget-caption",
       usingLive
-        ? "Surplus attention slice from the capital desk. Not a real election."
+        ? "Suggested surplus slice from capital-desk totals. Votes start at zero — only ballots cast here count."
         : "Demo surplus for repair priorities. Not a real election.",
     ),
   );
@@ -1123,7 +1170,9 @@ function renderSurplus() {
   const summaryNote = element(
     "p",
     "voter-equal",
-    "Counts include the starting totals plus any vote saved in this browser.",
+    usingLive
+      ? "Live mode starts at zero. Only votes cast in this browser are counted."
+      : "Counts include the demo starting totals plus any vote saved in this browser.",
   );
 
   const foot = element("div", "vote-foot");
@@ -1148,7 +1197,7 @@ function renderSurplus() {
     "p",
     "note",
     usingLive
-      ? "Each ballot counts once, including the starting totals and the vote saved on this device."
+      ? "Each ballot counts once on this device. Package costs are suggestions, not an official ballot."
       : "Demo data. Each ballot counts once, including the made-up ones and the vote saved on this device.",
   );
 
@@ -1334,13 +1383,28 @@ function renderInfoDialog(project) {
   const top = element("div", "sheet-top");
   top.append(grab, close);
 
-  const title = element("h2", null, "How this percent is calculated");
+  const title = element(
+    "h2",
+    null,
+    project.liveSource && project.liveSource.mode === "adaptive"
+      ? "How this programming percent is calculated"
+      : "How this percent is calculated",
+  );
   title.id = "info-dialog-title";
 
   const intro = element(
     "p",
     "sheet-intro",
-    project.name + " is " + percent + "% complete.",
+    project.name +
+      " is " +
+      percent +
+      "% " +
+      (project.progressLabel === "programming"
+        ? "through programming readiness"
+        : project.progressLabel === "estimated"
+          ? "by desk estimate"
+          : "complete") +
+      ".",
   );
 
   const body = element("div");
@@ -1348,13 +1412,17 @@ function renderInfoDialog(project) {
 
   if (project.milestones && project.milestones.length) {
     const stats = milestoneStats(project.milestones);
+    const adaptive = project.liveSource && project.liveSource.mode === "adaptive";
+    const stageWord = adaptive ? "programming stages" : "milestones";
     const lead = element(
       "p",
       "sheet-intro",
       stats.done +
         " of " +
         stats.total +
-        " milestones done → " +
+        " " +
+        stageWord +
+        " → " +
         stats.done +
         " ÷ " +
         stats.total +
@@ -1370,13 +1438,23 @@ function renderInfoDialog(project) {
       const copy = element("div", "step-copy");
       copy.append(
         element("p", "step-name", step.name),
-        element("p", "step-state", step.done ? "Done" : "Not done"),
+        element(
+          "p",
+          "step-state",
+          step.done
+            ? adaptive
+              ? "Reached"
+              : "Done"
+            : adaptive
+              ? "Next up"
+              : "Not done",
+        ),
       );
       item.append(mark, copy);
       list.append(item);
     });
     math.append(
-      element("p", "eyebrow", "Milestones"),
+      element("p", "eyebrow", adaptive ? "Programming" : "Milestones"),
       element(
         "p",
         "formula-math",
@@ -1385,7 +1463,9 @@ function renderInfoDialog(project) {
       element(
         "p",
         "formula-plain",
-        "The bar on the card uses this same number.",
+        adaptive
+          ? "The bar is programming readiness from facility signals, not construction complete."
+          : "The bar on the card uses this same number.",
       ),
     );
     body.append(lead, list, math);
@@ -1396,8 +1476,8 @@ function renderInfoDialog(project) {
           "p",
           "sheet-intro",
           mode === "adaptive"
-            ? "Proposed from this campus’s live facility signals — what a capital desk would put next for this building."
-            : "Tied to the live capital desk for this campus, with named contacts and a milestone checklist so progress reads like the demo.",
+            ? "Proposed from this campus’s live facility signals. Stages below are programming readiness — not a claim that construction already happened."
+            : "Tied to the live capital desk for this campus. Any percent without field reports is clearly marked as an estimate.",
         ),
       );
       const fields = element("dl", "live-fields");
@@ -1469,9 +1549,12 @@ function renderInfoDialog(project) {
   const note = element(
     "p",
     "note",
-    "Contractor: " +
+    (project.ownerLabel || "Contractor") +
+      ": " +
       project.contractor +
-      ". Board member: " +
+      ". " +
+      (project.windowLabel || "Board member") +
+      ": " +
       project.boardMember +
       ". Press Escape to close.",
   );
@@ -2083,24 +2166,22 @@ var ADAPTIVE_FIX_PLAYBOOK = [
   },
 ];
 
-var DESK_MILESTONE_STEPS = [
-  "Scope confirmed on capital desk",
-  "Funding path identified",
-  "Design / procurement kicked off",
-  "Field work underway",
-  "Systems online for students",
-  "Punch list and closeout",
+/** Honest programming stages for live adaptive packages — not fake construction. */
+var ADAPTIVE_PROGRAMMING_STEPS = [
+  "Facility signal confirmed",
+  "Package drafted for capital desk",
+  "Sequencing / funding path identified",
+  "Ready for design or procurement",
+  "Awaiting board / budget window",
 ];
 
-function milestonesFromPercent(percent, steps) {
-  const list = steps && steps.length ? steps : DESK_MILESTONE_STEPS;
-  // Keep at least one open step so the card feels in-flight like the demo.
-  const capped = Math.max(8, Math.min(92, Number(percent) || 0));
-  const doneCount = Math.max(
-    1,
-    Math.min(list.length - 1, Math.round((capped / 100) * list.length)),
-  );
-  return milestonesFromSteps(list, doneCount);
+function programmingDoneForLabel(label, stepCount) {
+  const key = String(label || "").toLowerCase().trim();
+  if (key === "deficient" || key === "replace") return Math.min(3, stepCount - 1);
+  if (key === "poor") return Math.min(2, stepCount - 1);
+  if (key === "fair" || key === "moderate") return Math.min(2, stepCount - 1);
+  if (key === "soft" || key === "watch" || key === "queued") return 1;
+  return 1;
 }
 
 function deskItemToProject(item, index) {
@@ -2141,13 +2222,16 @@ function deskItemToProject(item, index) {
     percent = clampPercent(28 + (index % 3) * 12);
     formula = "Desk signal without completion fields → " + percent + "% programming estimate";
   }
-  const milestones = milestonesFromPercent(percent, DESK_MILESTONE_STEPS);
-  const done = milestones.filter(function (step) {
-    return step.done;
-  }).length;
+  // Live desk cards keep ledger people/windows only — no invented vendors or
+  // fake construction checklists. Percent is an estimate from desk fields.
   return {
     name: item.title,
     blurb: item.ask || item.subtitle || "On the district capital desk for this campus",
+    percent: percent,
+    progressHint: "Estimated from capital-desk fields — not a field report",
+    progressLabel: "estimated",
+    ownerLabel: "Owner desk",
+    windowLabel: "Window",
     contractor: item.who || "BPS Capital / PFD",
     contractorEmail: firstEmail(item.contractorEmail, item.whoEmail, item.contactEmail, item.email),
     boardMember: item.window || "Public capital window",
@@ -2155,16 +2239,9 @@ function deskItemToProject(item, index) {
     emoji: palette.emoji,
     color: palette.color,
     tint: palette.tint,
-    milestones: milestones,
     liveSource: {
       mode: mode,
-      formula:
-        formula +
-        " · " +
-        done +
-        " of " +
-        milestones.length +
-        " desk milestones",
+      formula: formula,
       fields: fields,
     },
   };
@@ -2204,7 +2281,6 @@ function adaptiveProjectsForBuilding(building, fuse, options) {
   }
   return picks.slice(0, 4).map(function (row, index) {
     const trulyMatched = row.match(building);
-    // Soft packages never borrow urgent/hard progress curves.
     const label = row.soft
       ? trulyMatched
         ? "soft"
@@ -2212,16 +2288,8 @@ function adaptiveProjectsForBuilding(building, fuse, options) {
       : trulyMatched
         ? row.label(building)
         : "watch";
-    const steps = row.steps;
-    const doneCount = milestoneProgressForFix(
-      building.id,
-      row.id,
-      label,
-      steps.length,
-    );
-    const rand = seedRand(building.id + ":people:" + row.id);
-    const vendor = pickSeeded(rand, contractorsForTrade(row.id));
-    const liaison = pickSeeded(rand, DEMO_BOARD);
+    const steps = ADAPTIVE_PROGRAMMING_STEPS;
+    const doneCount = programmingDoneForLabel(label, steps.length);
     const fused =
       fuse && fuse.posterior != null
         ? " · fused need " + Math.round(fuse.posterior * 100) + "%"
@@ -2232,13 +2300,19 @@ function adaptiveProjectsForBuilding(building, fuse, options) {
         (building.name || "this campus") +
         " — queued behind higher-need buildings" +
         fused;
+    const windowText = row.window(building);
     return {
       name: row.name,
       blurb: why,
-      contractor: vendor.name,
-      contractorEmail: vendor.email,
-      boardMember: liaison.name,
-      boardEmail: liaison.email,
+      // Real program owners / windows only — never invent people or vendors.
+      ownerLabel: "Program desk",
+      windowLabel: "Timing window",
+      contractor: row.owner,
+      contractorEmail: null,
+      boardMember: windowText,
+      boardEmail: null,
+      progressHint: "Programming estimate from facility signals — not construction %",
+      progressLabel: "programming",
       emoji: row.emoji,
       color: row.color,
       tint: row.tint,
@@ -2249,11 +2323,11 @@ function adaptiveProjectsForBuilding(building, fuse, options) {
           doneCount +
           " of " +
           steps.length +
-          " milestones done for this campus package",
+          " programming stages (from BuildBPS / energy signals)",
         fields: [
-          { label: "Why this fix", value: why },
+          { label: "Why this package", value: why },
           { label: "Program desk", value: row.owner },
-          { label: "Timing window", value: row.window(building) },
+          { label: "Timing window", value: windowText },
           {
             label: "Students",
             value: (building.students2026 || 0).toLocaleString("en-US"),
@@ -2269,39 +2343,30 @@ function adaptiveProjectsForBuilding(building, fuse, options) {
   });
 }
 
-function enrichDeskProject(project, building, index) {
-  const rand = seedRand(building.id + ":desk:" + index + ":" + project.name);
-  const vendor = pickSeeded(rand, contractorsForTrade("desk"));
-  const liaison = pickSeeded(rand, DEMO_BOARD);
-  // Keep ledger who/window in the explainer; show named contacts like the demo cards.
+function enrichDeskProject(project, building) {
+  // Preserve ledger who/window/emails. Do not swap in demo contractors.
   const fields = (project.liveSource && project.liveSource.fields
     ? project.liveSource.fields.slice()
     : []
   ).concat([
-    { label: "Ledger owner", value: project.contractor },
-    { label: "Ledger window", value: project.boardMember },
     {
       label: "Neighborhood",
       value: building.neighborhood || "Boston",
     },
   ]);
-  const milestones =
-    project.milestones && project.milestones.length
-      ? project.milestones
-      : milestonesFromPercent(project.percent || 35, DESK_MILESTONE_STEPS);
   return Object.assign({}, project, {
     blurb:
       project.blurb ||
-      (project.liveSource &&
-      project.liveSource.fields &&
-      project.liveSource.fields[1]
-        ? project.liveSource.fields[1].value
-        : "On the district capital desk for this campus"),
-    contractor: vendor.name,
-    contractorEmail: vendor.email,
-    boardMember: liaison.name,
-    boardEmail: liaison.email,
-    milestones: milestones,
+      "On the district capital desk for this campus",
+    ownerLabel: project.ownerLabel || "Owner desk",
+    windowLabel: project.windowLabel || "Window",
+    progressHint:
+      project.progressHint ||
+      "Estimated from capital-desk fields — not a field report",
+    contractorEmail: isRealEmail(project.contractorEmail)
+      ? project.contractorEmail
+      : null,
+    boardEmail: isRealEmail(project.boardEmail) ? project.boardEmail : null,
     liveSource: Object.assign({}, project.liveSource || {}, {
       fields: fields,
     }),
@@ -2311,7 +2376,7 @@ function enrichDeskProject(project, building, index) {
 function projectsForBuilding(building, desk, fuse) {
   const deskItems = deskItemsForBuilding(building, desk);
   const fromDesk = deskItems.slice(0, 2).map(function (item, index) {
-    return enrichDeskProject(deskItemToProject(item, index), building, index);
+    return enrichDeskProject(deskItemToProject(item, index), building);
   });
   const hasDesk = fromDesk.length > 0;
   const adaptive = adaptiveProjectsForBuilding(building, fuse, {
@@ -2471,12 +2536,9 @@ function adaptiveSurplusVotes(building, desk) {
     pool[i] = pool[j];
     pool[j] = tmp;
   }
-  const choices = pool.slice(0, 5).map(function (row, index) {
+  const choices = pool.slice(0, 5).map(function (row) {
+    // Suggested package costs only — no fabricated prior vote tallies.
     const wobble = Math.floor(rand() * 7) * 500;
-    // Uneven role splits like the demo (not a flat 40/40/20).
-    const student = 8 + Math.floor(rand() * 22);
-    const parent = 6 + Math.floor(rand() * 18);
-    const staff = 2 + Math.floor(rand() * 12);
     return {
       id: row.id + "-" + building.id,
       name: row.name,
@@ -2485,9 +2547,9 @@ function adaptiveSurplusVotes(building, desk) {
       color: row.color,
       tint: row.tint,
       votes: {
-        student: student + (index % 2),
-        parent: parent,
-        staff: staff,
+        student: 0,
+        parent: 0,
+        staff: 0,
       },
     };
   });
@@ -2560,9 +2622,9 @@ function applyLiveSchool(building, fuse, desk) {
     note:
       "Live Boston data for " +
       building.name +
-      ". Health, fixes, and surplus ideas are built from this campus’s facility signals" +
-      (fuse ? " (fused need " + Math.round(fuse.posterior * 100) + "%)" : "") +
-      ". Same score as the map pin.",
+      ". Health uses BuildBPS / enrollment signals (same as the map pin). Proposed fixes name real program desks only — no invented contractors. Surplus votes start empty" +
+      (fuse ? ". Fused need " + Math.round(fuse.posterior * 100) + "%" : "") +
+      ".",
   };
   projects = projectsForBuilding(building, desk, fuse).map(projectWithPercent);
   const surplus = adaptiveSurplusVotes(building, desk);
