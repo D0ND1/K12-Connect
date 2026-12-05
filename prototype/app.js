@@ -73,12 +73,20 @@ function element(tag, className, text) {
 
 function renderHero(data) {
   const hero = document.getElementById("hero");
-  const score = Math.min(data.outOf, Math.max(0, Math.round(data.score)));
-  const copy = element("div", "hero-copy");
+  const summary = healthSummary();
+  const score = Math.min(summary.outOf, Math.max(0, summary.stars));
+  const heading = element("h1", "sr-only", data.name);
+  const button = element("button", "hero");
+  button.type = "button";
+  button.id = "hero-button";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-controls", "score-dialog");
+  button.setAttribute("aria-expanded", "false");
 
+  const copy = element("div", "hero-copy");
   copy.append(
     element("p", "eyebrow", data.district),
-    element("h1", "school-name", data.name),
+    element("p", "school-name", data.name),
     element("p", "grades", data.grades),
   );
 
@@ -89,19 +97,25 @@ function renderHero(data) {
   const rating = element("p", "rating");
   rating.setAttribute(
     "aria-label",
-    data.label + ". " + score + " out of " + data.outOf + ".",
+    data.label + ". " + score + " out of " + summary.outOf + ".",
   );
 
   const stars = element("span", "stars");
   stars.setAttribute("aria-hidden", "true");
   stars.append(
     element("span", "stars-on", "★".repeat(score)),
-    element("span", "stars-off", "☆".repeat(data.outOf - score)),
+    element("span", "stars-off", "☆".repeat(summary.outOf - score)),
   );
 
-  rating.append(stars, element("span", "score", score + " out of " + data.outOf));
-  copy.append(status, rating);
-  hero.replaceChildren(emoji, copy);
+  rating.append(stars, element("span", "score", score + " out of " + summary.outOf));
+  copy.append(
+    status,
+    rating,
+    element("p", "hero-hint", "See how this score is calculated"),
+  );
+  button.append(emoji, copy);
+  button.addEventListener("click", openScoreDialog);
+  hero.replaceChildren(heading, button);
   document.title = data.name + " · School health";
 }
 
@@ -518,7 +532,235 @@ function renderSurplus() {
   }
 }
 
+const scoreFactors = [
+  {
+    id: "air",
+    name: "Air quality during construction",
+    emoji: "🍃",
+    color: "#0f9f6e",
+    tint: "#d8f8e8",
+    weightPercent: 40,
+    score: 5,
+    value: "AQI 42",
+    detail: "In classrooms beside the work",
+    rule: "AQI 0–50 scores 5",
+  },
+  {
+    id: "hours",
+    name: "Hours of school time lost",
+    emoji: "⏱️",
+    color: "#ef6a32",
+    tint: "#ffe1d2",
+    weightPercent: 25,
+    score: 3,
+    value: "28 hours",
+    detail: "Class time lost to repairs this term",
+    rule: "21–35 hours scores 3",
+  },
+  {
+    id: "noise",
+    name: "Noise level during construction",
+    emoji: "🔊",
+    color: "#3b82f6",
+    tint: "#dceaff",
+    weightPercent: 20,
+    score: 4,
+    value: "61 dB",
+    detail: "Typical level in nearby classrooms",
+    rule: "55–64 dB scores 4",
+  },
+  {
+    id: "students",
+    name: "Students affected",
+    emoji: "🎒",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    weightPercent: 15,
+    score: 3,
+    value: "180 of 800",
+    detail: "22.5% of enrolled students",
+    rule: "21–35% affected scores 3",
+  },
+];
+
+function factorHundredths(factor) {
+  return factor.score * factor.weightPercent;
+}
+
+function healthSummary() {
+  const hundredths = scoreFactors.reduce(function (sum, factor) {
+    return sum + factorHundredths(factor);
+  }, 0);
+  return {
+    hundredths: hundredths,
+    stars: Math.round(hundredths / 100),
+    outOf: 5,
+  };
+}
+
+function formatPoints(hundredths) {
+  return (hundredths / 100).toFixed(2);
+}
+
+function starRow(score, outOf) {
+  const stars = element("span", "stars");
+  stars.setAttribute("aria-hidden", "true");
+  stars.append(
+    element("span", "stars-on", "★".repeat(score)),
+    element("span", "stars-off", "☆".repeat(outOf - score)),
+  );
+  return stars;
+}
+
+function renderFactor(factor) {
+  const card = element("article", "factor");
+  const head = element("div", "card-head");
+  const icon = element("span", "icon", factor.emoji);
+  icon.style.background = factor.tint;
+  icon.setAttribute("aria-hidden", "true");
+  const copy = element("div", "choice-copy");
+  copy.append(
+    element("h3", null, factor.name),
+    element("p", "choice-cost", factor.value + " · " + factor.detail),
+  );
+  const weight = element("p", "weight-pill", factor.weightPercent + "%");
+  if (factor.weightPercent === 40) weight.classList.add("is-top");
+  weight.setAttribute("aria-label", "Weight " + factor.weightPercent + " percent");
+  head.append(icon, copy, weight);
+
+  const percent = Math.round((factor.score / 5) * 100);
+  const progress = element("div", "progress-row");
+  const track = element("div", "track");
+  track.setAttribute("role", "progressbar");
+  track.setAttribute("aria-valuemin", "1");
+  track.setAttribute("aria-valuemax", "5");
+  track.setAttribute("aria-valuenow", String(factor.score));
+  track.setAttribute(
+    "aria-label",
+    factor.name + " sub-score " + factor.score + " out of 5",
+  );
+  const fill = element("div", "fill");
+  fill.style.width = percent + "%";
+  fill.style.background = factor.color;
+  track.append(fill);
+  progress.append(track, element("span", "pct", factor.score + "/5"));
+
+  const rule = element("p", "factor-rule", factor.rule);
+  const math = element(
+    "p",
+    "factor-math",
+    factor.score +
+      " × " +
+      factor.weightPercent +
+      "% = " +
+      formatPoints(factorHundredths(factor)),
+  );
+
+  card.append(head, progress, rule, math);
+  return card;
+}
+
+function renderScoreDialog() {
+  const dialog = document.getElementById("score-dialog");
+  const sheet = document.getElementById("score-sheet");
+  const summary = healthSummary();
+  const score = summary.stars;
+
+  const grab = element("span", "sheet-grab");
+  grab.setAttribute("aria-hidden", "true");
+
+  const close = element("button", "sheet-close", "Close");
+  close.type = "button";
+  close.setAttribute("data-focus-id", "close-score");
+  close.addEventListener("click", function () {
+    dialog.close();
+  });
+
+  const top = element("div", "sheet-top");
+  top.append(grab, close);
+
+  const title = element("h2", null, "How this score is calculated");
+  title.id = "score-dialog-title";
+
+  const intro = element(
+    "p",
+    "sheet-intro",
+    "Air quality counts the most, at 40%. Each factor scores from 1 to 5. Multiply by its weight, then add the points.",
+  );
+
+  const list = element("div", "factor-list");
+  scoreFactors.forEach(function (factor) {
+    list.append(renderFactor(factor));
+  });
+
+  const formula = element("div", "formula");
+  const formulaLabel = element("p", "eyebrow", "Add the weighted points");
+  const expression = scoreFactors
+    .map(function (factor) {
+      return formatPoints(factorHundredths(factor));
+    })
+    .join(" + ");
+  const math = element(
+    "p",
+    "formula-math",
+    expression + " = " + formatPoints(summary.hundredths),
+  );
+  const result = element("p", "formula-result");
+  result.append(
+    starRow(score, summary.outOf),
+    element("span", "score", score + " out of " + summary.outOf),
+  );
+  const plain = element(
+    "p",
+    "formula-plain",
+    "That total is " +
+      formatPoints(summary.hundredths) +
+      " out of 5, shown as " +
+      score +
+      " out of " +
+      summary.outOf +
+      ".",
+  );
+  formula.append(formulaLabel, math, result, plain);
+
+  const sample = element(
+    "p",
+    "note",
+    "Prototype sample. These factors are made-up measurements for Lantern Grove School. Press Escape to close.",
+  );
+
+  sheet.replaceChildren(top, title, intro, list, formula, sample);
+
+  sheet.addEventListener("click", function (event) {
+    event.stopPropagation();
+  });
+  dialog.addEventListener("click", function () {
+    dialog.close();
+  });
+  dialog.addEventListener("close", syncScoreDialog);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && dialog.open) dialog.close();
+  });
+}
+
+function syncScoreDialog() {
+  const button = document.getElementById("hero-button");
+  const dialog = document.getElementById("score-dialog");
+  if (!button || !dialog) return;
+  button.setAttribute("aria-expanded", dialog.open ? "true" : "false");
+}
+
+function openScoreDialog() {
+  const dialog = document.getElementById("score-dialog");
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+  syncScoreDialog();
+  const close = dialog.querySelector(".sheet-close");
+  if (close) close.focus();
+}
+
 renderHero(school);
 renderProjects(projects);
 renderNote(school.note);
 renderSurplus();
+renderScoreDialog();
