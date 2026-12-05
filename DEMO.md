@@ -2,19 +2,18 @@
 
 ## Opening (20s)
 
-“Most teams will rank one school. **K12-Connect** is a **district capital desk** — collapses, grows, promise-debt, meter HOLDs, and closure seats across Boston — not a Mel King slideshow.”
+“**K12-Connect** opens on Roland’s school-health UX — live Boston data behind the hero stars — then the capital desk for the whole district.”
 
 ## Spine (~3 min)
 
 | Time | Move | Say |
 | --- | --- | --- |
-| 0:00 | District desk | `/api/desk` — 8 collapses, 10 grows, meter HOLDs, Pareto frontier, neighborhoods. |
-| 0:35 | Collapse board | Blackstone, West Roxbury Complex, Shaw/Taylor, Allston, Batson, Mel King — same engine. |
-| 1:05 | Neighborhoods | Dorchester / Roxbury / East Boston pressure — kids × severity × slips. |
-| 1:30 | Promise debt | Softmax attention over `$664.65M` across many schools — portfolio, not one award. |
-| 1:55 | Grows | Madison Park $100M, Brighton High, roofs — delivery risk lane. |
-| 2:15 | Meter HOLDs | TechBoston / Blackstone multi-account — don’t invent boilers from bills. |
-| 2:35 | Transitions | Charlestown / Egleston / East Boston EEC — seats, not renovations. |
+| 0:00 | School health UX | `/prototype/index.html` — pick any BPS school; stars use Roland’s 40/25/20/15 weights on live ledgers. |
+| 0:40 | Fixes + surplus | Capital slips feed “Fixes in progress”; surplus vote = unnamed-line attention slice. |
+| 1:10 | Capital desk | `/desk` — collapses, grows, debt, meter HOLDs, transitions, neighborhoods. |
+| 1:45 | Collapse board | Blackstone, West Roxbury, Shaw/Taylor, Allston, Batson, Mel King. |
+| 2:15 | Meter HOLDs | TechBoston / Blackstone — don’t invent boilers from bills. |
+| 2:35 | Transitions | Charlestown / Egleston / East Boston EEC. |
 
 ## 90 seconds
 

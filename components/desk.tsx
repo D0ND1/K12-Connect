@@ -313,6 +313,14 @@ export function Desk() {
               <p className="font-mono text-xs tracking-wide">
                 warehouse {product.warehouseVersion || "—"} · {product.builtOn}
               </p>
+              <p className="mt-2">
+                <a
+                  href="/prototype/index.html"
+                  className="font-medium text-[#1f4d45] underline decoration-[#1f4d45]/30 underline-offset-2 hover:decoration-[#1f4d45]"
+                >
+                  School health UX
+                </a>
+              </p>
             </div>
           </div>
 

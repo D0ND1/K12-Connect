@@ -12,7 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Roland static school-health UX (plain JS, also mirrored under public/)
+    "prototype/**",
+    "public/prototype/**",
   ]),
 ]);
+
 
 export default eslintConfig;

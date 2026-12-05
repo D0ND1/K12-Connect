@@ -99,6 +99,16 @@ Script: [`DEMO.md`](./DEMO.md).
 
 ---
 
+## Surfaces
+
+| URL | What it is |
+| --- | --- |
+| `/` → `/prototype/index.html` | **Roland’s school-health UX** (Nunito hero, fixes, surplus vote) live-wired to `/api/*` |
+| `/desk` | District capital desk (multi-lane queue) |
+| `/api/desk` · `/api/buildings` · `/api/fuse` · … | Live SQLite engines |
+
+School picker loads every enrolled BPS campus. Health stars use Roland’s 40/25/20/15 weights on live BuildBPS air, student-hours, plant/vent, and enrollment. “Fixes in progress” and surplus choices come from capital slips + promise-debt.
+
 ## Run
 
 ```bash
