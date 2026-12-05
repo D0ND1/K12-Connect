@@ -10,8 +10,10 @@ const CONDITION_SCORE: Record<string, number> = {
   moderate: 3,
   minor: 4,
   poor: 2,
-  deficient: 1,
-  replace: 1,
+  // 2016 BuildBPS "Deficient/Replace" is serious but not an automatic 1★ —
+  // reserve Critical/Urgent for stacked pressure, not a single old label.
+  deficient: 2,
+  replace: 2,
 };
 
 export type RolandHealth = {
@@ -23,24 +25,37 @@ export type RolandHealth = {
   hundredths: number;
 };
 
-function conditionScore(label: string | null | undefined): number {
-  if (!label) return 3;
+function conditionScore(label: string | null | undefined): number | null {
+  if (!label) return null;
   return CONDITION_SCORE[String(label).toLowerCase().trim()] ?? 3;
 }
 
 function hoursLostScore(studentHours: number): number {
-  if (studentHours <= 400) return 5;
-  if (studentHours <= 900) return 4;
-  if (studentHours <= 1600) return 3;
-  if (studentHours <= 3000) return 2;
+  // studentHours = enrollment × severity (pressure), not literal lost class hours.
+  if (studentHours <= 800) return 5;
+  if (studentHours <= 1600) return 4;
+  if (studentHours <= 2800) return 3;
+  if (studentHours <= 4500) return 2;
   return 1;
 }
 
 function affectedScore(severity: number, students: number): number {
   if (severity <= 1) return 5;
   if (severity === 2) return 4;
-  if (severity === 3) return 3;
-  return students >= 500 ? 1 : 2;
+  if (severity === 3) return students >= 700 ? 2 : 3;
+  if (severity >= 4) return students >= 500 ? 2 : 3;
+  return 3;
+}
+
+function plantScore(
+  boilers: string | null | undefined,
+  ventilation: string | null | undefined,
+): number {
+  const parts = [conditionScore(boilers), conditionScore(ventilation)].filter(
+    (v): v is number => v != null,
+  );
+  if (!parts.length) return 4; // unknown systems ≠ automatic drag
+  return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
 }
 
 export function healthLabel(stars: number): string {
@@ -67,19 +82,30 @@ export function rolandHealth(input: {
   severity?: number | null;
   students2026?: number | null;
 }): RolandHealth {
-  const air = conditionScore(input.airQuality2016);
+  const airRaw = conditionScore(input.airQuality2016);
+  const air = airRaw == null ? 4 : airRaw;
   const hours = hoursLostScore(Number(input.studentHours) || 0);
-  const plant = Math.min(
-    conditionScore(input.boilers2016),
-    conditionScore(input.ventilation2016),
-  );
+  const plant = plantScore(input.boilers2016, input.ventilation2016);
   const affected = affectedScore(
     Number(input.severity) || 1,
     Number(input.students2026) || 0,
   );
   const hundredths =
     air * 40 + hours * 25 + plant * 20 + affected * 15;
-  const stars = Math.max(1, Math.min(5, Math.round(hundredths / 100)));
+  let stars = Math.max(1, Math.min(5, Math.round(hundredths / 100)));
+  // Urgent/Critical only when pressure is stacked — matches how people read the hero.
+  const urgentSystems = [input.airQuality2016, input.boilers2016, input.ventilation2016].filter(
+    (label) => {
+      const key = String(label || "").toLowerCase();
+      return key === "deficient" || key === "replace" || key === "poor";
+    },
+  ).length;
+  if (stars <= 2 && urgentSystems < 2 && (Number(input.severity) || 1) < 4) {
+    stars = 3;
+  }
+  if (stars === 1 && urgentSystems < 3) {
+    stars = 2;
+  }
   return {
     stars,
     outOf: 5,

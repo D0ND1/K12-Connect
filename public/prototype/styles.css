@@ -434,6 +434,14 @@ a.back-btn {
   gap: 12px;
 }
 
+.card-blurb {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .icon {
   width: 52px;
   height: 52px;

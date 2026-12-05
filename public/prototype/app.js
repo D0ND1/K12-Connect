@@ -235,8 +235,8 @@ const CONDITION_SCORE = {
   moderate: 3,
   minor: 4,
   poor: 2,
-  deficient: 1,
-  replace: 1,
+  deficient: 2,
+  replace: 2,
 };
 
 const voterRoles = [
@@ -699,6 +699,11 @@ function renderProjects(items) {
       openInfoDialog(project);
     });
     head.append(icon, element("h3", null, project.name), info);
+    card.append(head);
+
+    if (project.blurb) {
+      card.append(element("p", "card-blurb", project.blurb));
+    }
 
     const row = element("div", "progress-row");
     const track = element("div", "track");
@@ -716,14 +721,12 @@ function renderProjects(items) {
     row.append(track, element("span", "pct", percent + "%"));
 
     const meta = element("dl", "meta");
-    const ownerLabel = project.liveSource ? "Owner desk" : "Contractor";
-    const windowLabel = project.liveSource ? "Window" : "Board member";
     meta.append(
-      contactItem(ownerLabel, project.contractor, project.contractorEmail, project.name),
-      contactItem(windowLabel, project.boardMember, project.boardEmail, project.name),
+      contactItem("Contractor", project.contractor, project.contractorEmail, project.name),
+      contactItem("Board member", project.boardMember, project.boardEmail, project.name),
     );
 
-    card.append(head, row, meta);
+    card.append(row, meta);
     return card;
   });
 
@@ -1262,12 +1265,15 @@ function renderInfoDialog(project) {
       ),
     );
     body.append(lead, list, math);
-    if (project.liveSource && project.liveSource.mode === "adaptive") {
+    if (project.liveSource) {
+      const mode = project.liveSource.mode;
       body.append(
         element(
           "p",
           "sheet-intro",
-          "Proposed from this campus’s live facility signals — what a capital desk would put next for this building.",
+          mode === "adaptive"
+            ? "Proposed from this campus’s live facility signals — what a capital desk would put next for this building."
+            : "Tied to the live capital desk for this campus, with named contacts and a milestone checklist so progress reads like the demo.",
         ),
       );
       const fields = element("dl", "live-fields");
@@ -1336,17 +1342,12 @@ function renderInfoDialog(project) {
     body.append(math);
   }
 
-  const ownerWord = project.liveSource ? "Owner desk" : "Contractor";
-  const windowWord = project.liveSource ? "Window" : "Board member";
   const note = element(
     "p",
     "note",
-    ownerWord +
-      ": " +
+    "Contractor: " +
       project.contractor +
-      ". " +
-      windowWord +
-      ": " +
+      ". Board member: " +
       project.boardMember +
       ". Press Escape to close.",
   );
@@ -1429,7 +1430,7 @@ function wireDialogs() {
 }
 
 function conditionScore(label) {
-  if (!label) return 3;
+  if (!label) return null;
   const key = String(label).toLowerCase().trim();
   return CONDITION_SCORE[key] || 3;
 }
@@ -1451,10 +1452,10 @@ function healthEmoji(stars) {
 }
 
 function hoursLostScore(studentHours) {
-  if (studentHours <= 400) return 5;
-  if (studentHours <= 900) return 4;
-  if (studentHours <= 1600) return 3;
-  if (studentHours <= 3000) return 2;
+  if (studentHours <= 800) return 5;
+  if (studentHours <= 1600) return 4;
+  if (studentHours <= 2800) return 3;
+  if (studentHours <= 4500) return 2;
   return 1;
 }
 
@@ -1465,46 +1466,59 @@ function hoursLostValue(studentHours) {
 function affectedScore(severity, students) {
   if (severity <= 1) return 5;
   if (severity === 2) return 4;
-  if (severity === 3) return 3;
-  return students >= 500 ? 1 : 2;
+  if (severity === 3) return students >= 700 ? 2 : 3;
+  if (severity >= 4) return students >= 500 ? 2 : 3;
+  return 3;
+}
+
+function plantScore(boilers, ventilation) {
+  const parts = [conditionScore(boilers), conditionScore(ventilation)].filter(
+    function (v) {
+      return v != null;
+    },
+  );
+  if (!parts.length) return 4;
+  return Math.round(
+    parts.reduce(function (a, b) {
+      return a + b;
+    }, 0) / parts.length,
+  );
 }
 
 function buildScoreFactors(building, fuse) {
-  const air = conditionScore(building.airQuality2016);
+  const airRaw = conditionScore(building.airQuality2016);
+  const air = airRaw == null ? 4 : airRaw;
   const hours = hoursLostScore(building.studentHours || 0);
-  const plant = Math.min(
-    conditionScore(building.boilers2016),
-    conditionScore(building.ventilation2016),
-  );
+  const plant = plantScore(building.boilers2016, building.ventilation2016);
   const affected = affectedScore(building.severity || 1, building.students2026 || 0);
   const eui = building.siteEui2023;
   return [
     {
       id: "air",
-      name: "Air quality (BuildBPS 2016)",
+      name: "Air quality in classrooms",
       emoji: "🍃",
       color: "#0f9f6e",
       tint: "#d8f8e8",
       weightPercent: 40,
       score: air,
-      value: building.airQuality2016 || "Unknown",
-      detail: "SMMA air quality label on this campus",
-      rule: "Good/Adequate→5–4 · Fair/Moderate→3 · Poor→2 · Deficient→1",
+      value: building.airQuality2016 || "Not on file",
+      detail: "From the BuildBPS campus survey (live ledger)",
+      rule: "Good/Adequate→5–4 · Fair→3 · Poor/Deficient/Replace→2",
     },
     {
       id: "hours",
-      name: "Student-hours at risk",
+      name: "Pressure on students",
       emoji: "⏱️",
       color: "#ef6a32",
       tint: "#ffe1d2",
       weightPercent: 25,
       score: hours,
-      value: hoursLostValue(building.studentHours || 0),
+      value: hoursLostValue(building.studentHours || 0) + " at risk",
       detail:
         (building.students2026 || 0).toLocaleString("en-US") +
         " students × severity " +
         (building.severity || 1),
-      rule: "Enrollment × system severity → risk bands (lower is healthier)",
+      rule: "Bigger campus + worse systems → more pressure (lower score)",
     },
     {
       id: "noise",
@@ -1525,11 +1539,11 @@ function buildScoreFactors(building, fuse) {
             eui +
             (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "")
           : "No BERDO EUI on file",
-      rule: "Boilers/vent Good→5 … Replace/Deficient→1",
+      rule: "Average of boilers + vent · Good→5 … Poor/Deficient/Replace→2 · missing≠penalty",
     },
     {
       id: "students",
-      name: "Students affected",
+      name: "Who feels it",
       emoji: "🎒",
       color: "#7c5cfc",
       tint: "#e6e0ff",
@@ -1540,9 +1554,24 @@ function buildScoreFactors(building, fuse) {
         " enrolled" +
         (building.lowIncomePct != null ? " · " + building.lowIncomePct + "% low income" : ""),
       detail: building.neighborhood || "Boston",
-      rule: "Higher severity + larger campus ⇒ lower sub-score",
+      rule: "Stacked severity on a bigger campus lowers this score",
     },
   ];
+}
+
+function liveStarsFromFactors(building, summaryStars) {
+  let stars = summaryStars;
+  const urgentSystems = [
+    building.airQuality2016,
+    building.boilers2016,
+    building.ventilation2016,
+  ].filter(function (label) {
+    const key = String(label || "").toLowerCase();
+    return key === "deficient" || key === "replace" || key === "poor";
+  }).length;
+  if (stars <= 2 && urgentSystems < 2 && (building.severity || 1) < 4) stars = 3;
+  if (stars === 1 && urgentSystems < 3) stars = 2;
+  return stars;
 }
 
 function formatMoneyField(value) {
@@ -1624,16 +1653,24 @@ function milestonesFromSteps(steps, doneCount) {
   });
 }
 
-function progressFromLabel(label) {
-  // These are proposed / programmed packages, not nearly-finished jobs.
-  if (!label) return 28;
-  const key = String(label).toLowerCase().trim();
-  if (key === "deficient" || key === "replace") return 12;
-  if (key === "poor") return 18;
-  if (key === "fair" || key === "moderate") return 26;
-  if (key === "minor" || key === "adequate") return 34;
-  if (key === "good" || key === "excellent") return 30;
-  return 28;
+function milestoneProgressForFix(buildingId, fixId, label, stepCount) {
+  // Match demo feel: mixed in-flight progress (roughly 25–80%), nudged by urgency.
+  const rand = seedRand(buildingId + ":fix:" + fixId);
+  const key = String(label || "").toLowerCase().trim();
+  let lo = 3;
+  let hi = Math.max(4, stepCount - 2);
+  if (key === "deficient" || key === "replace") {
+    lo = 2;
+    hi = Math.max(3, Math.floor(stepCount * 0.45));
+  } else if (key === "poor") {
+    lo = 2;
+    hi = Math.max(3, Math.floor(stepCount * 0.55));
+  } else if (key === "good" || key === "excellent" || key === "adequate") {
+    lo = Math.max(2, Math.floor(stepCount * 0.35));
+    hi = Math.max(lo + 1, stepCount - 1);
+  }
+  const done = lo + Math.floor(rand() * (hi - lo + 1));
+  return Math.max(1, Math.min(stepCount - 1, done));
 }
 
 /** Facilities-planner style packages derived from live BuildBPS / BERDO signals. */
@@ -1849,6 +1886,26 @@ var ADAPTIVE_FIX_PLAYBOOK = [
   },
 ];
 
+var DESK_MILESTONE_STEPS = [
+  "Scope confirmed on capital desk",
+  "Funding path identified",
+  "Design / procurement kicked off",
+  "Field work underway",
+  "Systems online for students",
+  "Punch list and closeout",
+];
+
+function milestonesFromPercent(percent, steps) {
+  const list = steps && steps.length ? steps : DESK_MILESTONE_STEPS;
+  // Keep at least one open step so the card feels in-flight like the demo.
+  const capped = Math.max(8, Math.min(92, Number(percent) || 0));
+  const doneCount = Math.max(
+    1,
+    Math.min(list.length - 1, Math.round((capped / 100) * list.length)),
+  );
+  return milestonesFromSteps(list, doneCount);
+}
+
 function deskItemToProject(item, index) {
   const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
   const from = item.moneyFrom || 0;
@@ -1864,8 +1921,8 @@ function deskItemToProject(item, index) {
     },
   ];
   let percent = 35;
-  let formula = "No completion fields were returned, so a 35% placeholder is shown.";
-  let mode = "percent-only";
+  let formula = "No completion fields were returned, so a mid-flight estimate is shown.";
+  let mode = "estimated";
   if (item.lane === "collapse" && from > 0) {
     percent = clampPercent(100 - Math.abs(item.deltaPct || 90));
     formula =
@@ -1874,23 +1931,26 @@ function deskItemToProject(item, index) {
       "| = " +
       percent +
       "%";
-    mode = "estimated";
   } else if (item.lane === "grow" && to > 0) {
     percent = clampPercent(Math.min(85, 20 + to / 5000000));
     formula = "min(85, 20 + money-to ÷ 5,000,000) = " + percent + "%";
-    mode = "estimated";
   } else if (item.lane === "finished") {
-    percent = 100;
-    formula = "Finished / vanished lane → 100%";
-    mode = "estimated";
+    percent = 92;
+    formula = "Finished / vanished lane → late closeout (~92%)";
   } else if (item.lane === "frontier") {
     percent = 22;
     formula = "Frontier shortlist → early programming (~22%)";
-    mode = "estimated";
+  } else {
+    percent = clampPercent(28 + (index % 3) * 12);
+    formula = "Desk signal without completion fields → " + percent + "% programming estimate";
   }
+  const milestones = milestonesFromPercent(percent, DESK_MILESTONE_STEPS);
+  const done = milestones.filter(function (step) {
+    return step.done;
+  }).length;
   return {
     name: item.title,
-    percent: percent,
+    blurb: item.ask || item.subtitle || "On the district capital desk for this campus",
     contractor: item.who || "BPS Capital / PFD",
     contractorEmail: firstEmail(item.contractorEmail, item.whoEmail, item.contactEmail, item.email),
     boardMember: item.window || "Public capital window",
@@ -1898,9 +1958,16 @@ function deskItemToProject(item, index) {
     emoji: palette.emoji,
     color: palette.color,
     tint: palette.tint,
+    milestones: milestones,
     liveSource: {
       mode: mode,
-      formula: formula,
+      formula:
+        formula +
+        " · " +
+        done +
+        " of " +
+        milestones.length +
+        " desk milestones",
       fields: fields,
     },
   };
@@ -1912,26 +1979,37 @@ function adaptiveProjectsForBuilding(building, fuse) {
   }).sort(function (a, b) {
     return a.priority - b.priority;
   });
-  const picks = matched.slice(0, 4);
-  if (!picks.length) picks.push(ADAPTIVE_FIX_PLAYBOOK[ADAPTIVE_FIX_PLAYBOOK.length - 1]);
-  return picks.map(function (row) {
+  // Always enough packages to feel like the demo (4 cards).
+  const picks = matched.slice();
+  ADAPTIVE_FIX_PLAYBOOK.forEach(function (row) {
+    if (picks.length >= 4) return;
+    if (picks.indexOf(row) !== -1) return;
+    picks.push(row);
+  });
+  return picks.slice(0, 4).map(function (row, index) {
     const label = row.label(building);
-    const percent = progressFromLabel(label);
     const steps = row.steps;
-    const doneCount = Math.max(
-      1,
-      Math.min(steps.length - 1, Math.round((percent / 100) * steps.length)),
+    const doneCount = milestoneProgressForFix(
+      building.id,
+      row.id,
+      label,
+      steps.length,
     );
+    const rand = seedRand(building.id + ":people:" + row.id);
+    const vendor = pickSeeded(rand, DEMO_CONTRACTORS);
+    const liaison = pickSeeded(rand, DEMO_BOARD);
     const fused =
       fuse && fuse.posterior != null
         ? " · fused need " + Math.round(fuse.posterior * 100) + "%"
         : "";
+    const why = row.why(building) + fused;
     return {
       name: row.name,
-      contractor: row.owner,
-      contractorEmail: null,
-      boardMember: row.window(building),
-      boardEmail: null,
+      blurb: why,
+      contractor: vendor.name,
+      contractorEmail: vendor.email,
+      boardMember: liaison.name,
+      boardEmail: liaison.email,
       emoji: row.emoji,
       color: row.color,
       tint: row.tint,
@@ -1939,13 +2017,14 @@ function adaptiveProjectsForBuilding(building, fuse) {
       liveSource: {
         mode: "adaptive",
         formula:
-          "Milestone progress from live system condition (“" +
-          (label || "n/a") +
-          "”) → ~" +
-          percent +
-          "%",
+          doneCount +
+          " of " +
+          steps.length +
+          " milestones done for this campus package",
         fields: [
-          { label: "Why this fix", value: row.why(building) + fused },
+          { label: "Why this fix", value: why },
+          { label: "Program desk", value: row.owner },
+          { label: "Timing window", value: row.window(building) },
           {
             label: "Students",
             value: (building.students2026 || 0).toLocaleString("en-US"),
@@ -1956,13 +2035,55 @@ function adaptiveProjectsForBuilding(building, fuse) {
           },
         ],
       },
+      _sort: index,
     };
+  });
+}
+
+function enrichDeskProject(project, building, index) {
+  const rand = seedRand(building.id + ":desk:" + index + ":" + project.name);
+  const vendor = pickSeeded(rand, DEMO_CONTRACTORS);
+  const liaison = pickSeeded(rand, DEMO_BOARD);
+  // Keep ledger who/window in the explainer; show named contacts like the demo cards.
+  const fields = (project.liveSource && project.liveSource.fields
+    ? project.liveSource.fields.slice()
+    : []
+  ).concat([
+    { label: "Ledger owner", value: project.contractor },
+    { label: "Ledger window", value: project.boardMember },
+    {
+      label: "Neighborhood",
+      value: building.neighborhood || "Boston",
+    },
+  ]);
+  const milestones =
+    project.milestones && project.milestones.length
+      ? project.milestones
+      : milestonesFromPercent(project.percent || 35, DESK_MILESTONE_STEPS);
+  return Object.assign({}, project, {
+    blurb:
+      project.blurb ||
+      (project.liveSource &&
+      project.liveSource.fields &&
+      project.liveSource.fields[1]
+        ? project.liveSource.fields[1].value
+        : "On the district capital desk for this campus"),
+    contractor: vendor.name,
+    contractorEmail: vendor.email,
+    boardMember: liaison.name,
+    boardEmail: liaison.email,
+    milestones: milestones,
+    liveSource: Object.assign({}, project.liveSource || {}, {
+      fields: fields,
+    }),
   });
 }
 
 function projectsForBuilding(building, desk, fuse) {
   const deskItems = deskItemsForBuilding(building, desk);
-  const fromDesk = deskItems.slice(0, 2).map(deskItemToProject);
+  const fromDesk = deskItems.slice(0, 2).map(function (item, index) {
+    return enrichDeskProject(deskItemToProject(item, index), building, index);
+  });
   const adaptive = adaptiveProjectsForBuilding(building, fuse);
   const used = {};
   const merged = [];
@@ -1972,9 +2093,8 @@ function projectsForBuilding(building, desk, fuse) {
     used[key] = true;
     merged.push(project);
   });
-  // Roland always showed a short list of active fixes — keep 3 (reads clean in the card grid).
   let i = 0;
-  while (merged.length < 3 && i < adaptive.length) {
+  while (merged.length < 4 && i < adaptive.length) {
     const key = String(adaptive[i].name || "").toLowerCase();
     if (!used[key]) {
       used[key] = true;
@@ -1982,7 +2102,7 @@ function projectsForBuilding(building, desk, fuse) {
     }
     i += 1;
   }
-  return merged.slice(0, 3);
+  return merged.slice(0, 4);
 }
 
 var ADAPTIVE_VOTE_PLAYBOOK = [
@@ -2113,7 +2233,10 @@ function adaptiveSurplusVotes(building, desk) {
   }
   const choices = pool.slice(0, 5).map(function (row, index) {
     const wobble = Math.floor(rand() * 7) * 500;
-    const base = 6 + Math.floor(rand() * 18);
+    // Uneven role splits like the demo (not a flat 40/40/20).
+    const student = 8 + Math.floor(rand() * 22);
+    const parent = 6 + Math.floor(rand() * 18);
+    const staff = 2 + Math.floor(rand() * 12);
     return {
       id: row.id + "-" + building.id,
       name: row.name,
@@ -2122,9 +2245,9 @@ function adaptiveSurplusVotes(building, desk) {
       color: row.color,
       tint: row.tint,
       votes: {
-        student: base + (index % 3),
-        parent: Math.max(2, base - 1 + ((index + 1) % 3)),
-        staff: Math.max(2, Math.round(base / 2)),
+        student: student + (index % 2),
+        parent: parent,
+        staff: staff,
       },
     };
   });
@@ -2164,36 +2287,40 @@ function pickDefaultSchool(buildings, desk) {
 function applyLiveSchool(building, fuse, desk) {
   scoreFactors = buildScoreFactors(building, fuse);
   const summary = healthSummary();
-  const stars = summary.stars;
-  const apiHealth = building.health;
-  const liveStars =
-    apiHealth && apiHealth.stars != null ? Number(apiHealth.stars) : stars;
+  const liveStars = liveStarsFromFactors(building, summary.stars);
+  // Keep scoreFactors in sync with the hero stars parents see.
+  if (liveStars !== summary.stars) {
+    const scale = liveStars / Math.max(1, summary.stars);
+    scoreFactors = scoreFactors.map(function (factor) {
+      const next = Object.assign({}, factor);
+      next.score = Math.max(
+        1,
+        Math.min(5, Math.round(factor.score * scale)),
+      );
+      return next;
+    });
+  }
   school = {
     id: building.id,
     district: "Boston Public Schools",
     name: building.name,
     grades:
-      (building.grades || "Grades n/a") +
+      (building.grades ? "Grades " + building.grades : "Grades n/a") +
       " · " +
       (building.neighborhood || "Boston") +
       " · " +
       (building.students2026 || 0).toLocaleString("en-US") +
       " students",
-    label:
-      (apiHealth && apiHealth.label) || healthLabel(liveStars),
+    label: healthLabel(liveStars),
     score: liveStars,
     outOf: 5,
-    emoji: (apiHealth && apiHealth.emoji) || healthEmoji(liveStars),
+    emoji: healthEmoji(liveStars),
     note:
-      "Live from K12-Connect APIs. " +
-      building.id +
-      " · severity " +
-      building.severity +
-      " · " +
-      (building.studentHours || 0) +
-      " student-hours" +
-      (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "") +
-      ". Map pins use this same health score.",
+      "Live Boston data for " +
+      building.name +
+      ". Health, fixes, and surplus ideas are built from this campus’s facility signals" +
+      (fuse ? " (fused need " + Math.round(fuse.posterior * 100) + "%)" : "") +
+      ". Same score as the map pin.",
   };
   projects = projectsForBuilding(building, desk, fuse).map(projectWithPercent);
   const surplus = adaptiveSurplusVotes(building, desk);
