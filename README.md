@@ -1,70 +1,53 @@
-# NAMED
+# BRIEF
 
-**Every other team will rank Boston’s schools.**  
-**We make the money name a school.**
+**Promise. Kids. Meter.**  
+One school brief that refuses to rank before it checks all three.
 
-NAMED is the Schools entry for K12-Connect. It is a case file over Boston’s own capital plan, enrollment, and MSBA pipeline — not a chatbot, not a dashboard, not another priority list.
+BRIEF is the Schools product for K12-Connect. It blends three ideas that alone are thin — and together catch what every ranker misses:
 
-Judges score **owner impact, real data, creativity & execution, and government adoptability**. This product is built against those four weights, not against a slide deck.
+1. **Promise Ledger** — what Boston already assessed, voted, or budgeted vs what still has a name and a year  
+2. **Student-Hours Lost** — enrollment × documented system severity, so a bad building with 2,000 kids outranks a bad building with 80 *on that measure*, without erasing equity calendars  
+3. **Bills-as-Sensor** — BERDO / utility signals as early warning **after** account→building is honest  
+
+The pin case is **Mel King**. Not because it tops a list — because all three lenses fire at once: a collapsed capital line, 80 students at 91.3% low income with a December MSBA window, and a Core SOI that already claims obsolete systems.
 
 ---
 
-## Why this beats a ranker
+## Why this is not another useless board
 
-MassDOT-style and BPS-style tooling already ranks assets. Ranking assumes the record is honest.
-
-In this dataset the record fails in public:
-
-| What a ranker sees | What NAMED surfaces |
+| Thin idea alone | What BRIEF does with it |
 | --- | --- |
-| Event map education total ≈ **$579M** (deduped) | Adopted plan has a **$664,650,000** line — *Implementation of Long-Term Facilities Plan at Several Schools* — with **no school named**, all spend in **FY28–31**, **$0 through FY27**. The event map drops the row. Add it → ≈ **$1.24B**, matching the city’s published BPS capital share. |
-| Mel King: **$500k**, To Be Scheduled | **80** students, **91.3%** low income, SOI already voted by School Committee + City Council, **MSBA answer due this December**, construction **2031** if invited — still no published share of the $664.65M. |
-| TechBoston (simulated FCI **0.136**): among the **13 healthiest** of 141 | Planted boiler “Good” with **126** tickets vs median ~**4**. Useful as a trap. Fatal if you open with it or with a gas bill. |
+| “Name the money” / $664.65M unnamed line | District **Promise** support — not the whole product. Proves maps drop money with no school. |
+| Condition / FCI ranker | Replaced by **Kids × severity (student-hours)** plus equity and decision windows. Latin leads student-hours; Mel King still leads the brief. |
+| Energy dashboard | **Meter** is a corroborating lens with hard rules: multi-account addresses stay Check/Holds; ARP ≠ boilers; never lead with TechBoston gas. |
 
-Every capital plan, MSBA ask, committee vote, and every other team’s agent inherits that gap. Fix the naming once; everything downstream gets smarter.
-
----
-
-## What it is (and isn’t)
-
-**Is**
-
-1. **Ledger** — need / promise / money (adopted plan vs event map vs history)  
-2. **Kids** — students still enrolled, sortable (not a condition score)  
-3. **Meter** — funding-path rules (ARP = roofs, windows/doors, heat pumps — not boilers); full utility scan later  
-4. **Who** — mayor, Skipper, School Committee, Council, capital planning, PFD, or MSBA  
-
-Each case ends in one **question** a real person can answer, with sources. Copy exports a memo-ready brief.
-
-**Isn’t**
-
-- A building ranker  
-- A fake approve/reject workflow  
-- A claim that capital was “cut in half” or that finished schools “disappeared”  
-- An energy-bill gotcha on multi-account addresses  
+Judges score **owner impact, real data, creativity, government adoptability**. BRIEF earns them by shipping one ask a real desk can answer — with sources — not a score.
 
 ---
 
-## How it hits the scoreboard
+## How to read a case
 
-| Criterion | Weight | How NAMED earns it |
-| --- | --- | --- |
-| Owner impact | 30% | City of Boston / BPS live inside the $664.65M gap, Mel King’s December MSBA window, and Dec 2 closures. Output is an ask to a named desk, not a score. |
-| Works on real data | 25% | Lead cases use the adopted FY27 plan, event `PUBLIC_*` files, enrollment, and public MSBA/Council records. Simulated stays behind **Planted trap**. |
-| Creativity & execution | 25% | The product is the opposite of what everyone else will build. Live demo: sort **By named $** and watch the biggest real line fall to the bottom. |
-| Adoptable in government | 20% | Every case names who can still act, cites sources, and exports a copyable brief. No black-box ranking. Privacy: no student PII; public capital + enrollment aggregates. |
+Every building/district card shows three panels:
+
+| Lens | Gap | Check | Holds |
+| --- | --- | --- | --- |
+| **Promise** | Need / vote / budget without a named path | Path exists but incomplete | Finished or settled |
+| **Kids** | Students still in harm / transition | Weight known; not the crisis | No live student pressure on this ask |
+| **Meter** | Clean high EUI / load worth inspecting | Corroborate only; accounts unclear | Don’t invent a heat story |
+
+Copy exports a memo-ready brief (Ask · Who · three lenses · sources).
 
 ---
 
-## Three-minute demo
+## Demo spine (3 minutes)
 
-1. Open the **$664.65M** card. Say the map dropped it.  
-2. Sort **By named $**. Show the ranking trap.  
-3. Open **Mel King**. December decision. $500k placeholder vs Core path.  
-4. Open **Already settled** → P.J. Kennedy / Carter / Sarah Roberts. Missing ≠ cut. Kennedy Academy ≠ P.J. Kennedy.  
-5. Optional 15s: **Planted trap** → TechBoston FCI vs 126 tickets. Then stop.
+1. Open **Mel King** (Blend lead) — walk Promise → Kids → Meter on one school.  
+2. Open the **student-hours board** / Latin — show why enrollment × severity matters without burying Mel King.  
+3. Open **Blackstone** — meter as sensor + $500k placeholder.  
+4. Open **$664.65M** — district promise ledger that supports Mel King / Blackstone.  
+5. Optional: **Trap** → TechBoston / 9 Peacevale — where bills die without an account map.
 
-Full script + hard questions: [`DEMO.md`](./DEMO.md).
+Full script: [`DEMO.md`](./DEMO.md).
 
 ---
 
@@ -72,12 +55,25 @@ Full script + hard questions: [`DEMO.md`](./DEMO.md).
 
 | Tempting | Reality |
 | --- | --- |
-| “$225M facilities money vanished” | It grew into the $664.65M line |
-| “School capital was halved” | BPS ≈ $1.2B / ~28–30% of the city plan |
-| “Batson / Shaw-Taylor were cut” | Design lines are real; construction sits in the unnamed reserve until published |
-| “P.J. Kennedy was cancelled” | Finished (also Carter, Sarah Roberts) |
-| “TechBoston’s gas bill proves the boiler” | Multi-account address; tickets are simulated; ARP doesn’t fund boilers |
-| “$0 spent means stalled” | Adams has a $20.2M appropriation (12–0) — ask PFD about invoices |
+| “Capital was cut in half” | Mel King design line collapsed on the map; Core path is live; construction dollars not yet named |
+| “The $664.65M *is* the product” | It is one district Promise case. The product is the three-lens brief. |
+| “TechBoston’s gas bill proves the boiler” | 12+ accounts on 9 Peacevale; tickets can be simulated; ARP doesn’t fund boilers |
+| “Finished schools were cancelled” | Kennedy / Carter / Sarah Roberts completed — Promise Ledger tracks completions |
+| “Just rank by student-hours” | Then Mel King loses to Latin every time. Blend lead = promise + kids + calendar, not one number |
+
+---
+
+## Data
+
+Lead cases use PUBLIC event files under `data/schools/`, the adopted FY27 education page, enrollment history, BuildBPS 2015–16, BERDO 2023, and public MSBA / committee records. Simulated work orders stay behind **Trap**.
+
+Regenerate derived metrics:
+
+```bash
+python3 scripts/rebuild-signals.py
+```
+
+Writes `lib/data/signals.json` (student-hours board, Mel King campuses, TechBoston, Blackstone, unnamed line totals).
 
 ---
 
@@ -88,14 +84,14 @@ npm install
 npm run dev
 ```
 
-Dev server on port **3847**. Dataset: `data/schools/` (already in this repo).
+Dev server on port **3847**.
 
-Edit cases in `lib/cases.ts`. UI: `components/desk.tsx`.
+Cases: `lib/cases.ts`. UI: `components/desk.tsx`. Signals: `lib/data/signals.json`.
 
 ---
 
 ## Closing line
 
-> Every other team will build on the record. We make the money name a school.
+> Rankers sort the record. We check the promise, weight the kids, and read the meter.
 
 Checked against City of Boston FY27 capital documents and this repo’s public files · December 5, 2026.

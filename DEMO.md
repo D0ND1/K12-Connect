@@ -1,47 +1,44 @@
 # Demo script + judge answers
 
-## Opening (15 seconds)
+## Opening (20 seconds)
 
-“Every team here will rank schools. Ranking assumes the record is complete. Boston’s own capital plan has a **$664.65 million** school line with **no school on it**. The event map drops that row. We make the money name a building.”
+“Most teams will rank buildings. Ranking assumes the record is complete and that one score is enough. BRIEF runs three ledgers on every case — **Promise, Kids, Meter** — and leads with the school where all three fire: Mel King.”
 
 ## Spine (about 3 minutes)
 
 | Time | Move | Say |
 | --- | --- | --- |
-| 0:00 | $664.65M card | Adopted plan. FY28–31. $0 through FY27. Map missing. |
-| 0:40 | Sort **By named $** | “This is the ranking everyone else ships. The biggest real line sinks.” |
-| 1:10 | Mel King | 80 kids, 91% low income, SOI voted, MSBA this month, $500k placeholder. |
-| 2:00 | Already settled | Kennedy / Carter / Sarah Roberts finished. Missing ≠ cut. |
-| 2:30 | Copy case / Who decides | Brief goes to a named desk — Wu, Stanislaus, PFD, MSBA — not “the district.” |
-| 2:45 | Optional trap | TechBoston: among 13 healthiest by FCI, 126 planted tickets. Don’t open here. |
+| 0:00 | Mel King (Blend lead) | “One school. Promise collapsed to $500k while Core is live. 80 kids, 91% low income, MSBA this month. Meter: SOI already claims obsolete systems — don’t fake a gas chart.” |
+| 0:50 | Student-hours board / Latin | “Kids lens as math: enrollment × 2016 severity. Latin is #1. That doesn’t bury Mel King — it stops you from funding the wrong building when calendars and equity collide.” |
+| 1:30 | Blackstone | “Bills-as-Sensor: high BERDO EUI + $500k renovation still To Be Scheduled. Ask after the account map.” |
+| 2:00 | $664.65M card | “District Promise Ledger. Supports Mel King and Blackstone. Not the whole idea.” |
+| 2:30 | Copy brief | “Ask goes to a named desk — Stanislaus / MSBA / mayor — with sources.” |
+| 2:45 | Optional trap | TechBoston / 9 Peacevale: multi-account gas + planted tickets. Last 15 seconds only. |
 
 ## If you only get 90 seconds
 
-Unnamed line → named-$ sort → Mel King. Stop.
+Mel King three lenses → Latin student-hours → stop.
 
 ## Hard questions
 
-**“Budgets change for good reasons.”**  
-We don’t score the cut. We ask for the school name and the start year. That line has neither in public.
+**“Isn’t this just the unnamed money idea?”**  
+No. The $664.65M line is one district Promise case. The product is Mel King-style briefs: promise history, kids × severity, meter rules.
 
-**“Maybe Mel King is already inside the $664.65M.”**  
-Then publish the share for 90 Warren Ave. Until then the public map shows $500k, To Be Scheduled.
+**“Why not only student-hours?”**  
+Because Mel King loses a pure hours sort to Latin. December MSBA + 91% low income is why Mel King pins the brief.
 
-**“Name matching is fragile.”**  
-McKinley → Mel King. Kennedy Academy ≠ P.J. Kennedy. Cases force the name match before money talk.
+**“Budgets change.”**  
+We don’t score the cut. We ask for the school name, the year, and the path (Core vs placeholder vs unnamed pool).
 
-**“Why not just rank by condition / FCI?”**  
-Because the map drops the biggest line, duplicates projects per school, and the simulated FCI puts TechBoston near the top while the planted work orders scream the opposite. Ranking inherits that.
+**“Energy proves the boiler.”**  
+Only after account→building. 9 Peacevale has a dozen gas accounts. ARP funds roofs, windows/doors, heat pumps — not boiler swaps.
 
-**“Where’s the human control?”**  
-Every case names who can still act and exports a source-cited brief. No silent auto-publish of corrections. No student-level PII.
-
-**“Energy / bills?”**  
-Later. Rule that ships: ARP = roofs, windows/doors, heat pumps. One address can hold several gas accounts. TechBoston is the planted mistake for anyone who skips that rule.
+**“Where’s human control?”**  
+Copy a brief. No silent auto-fix. No student PII. Simulated stays labeled Trap.
 
 **“Who decides?”**  
-Mayor files capital. Council votes loans (can cut, cannot insert). School Committee closes schools / votes SOIs. MSBA invites. Stanislaus writes the state packet. PFD spends.
+Mayor files capital. Council votes loans (can cut, cannot insert). School Committee closes schools / votes SOIs. MSBA invites. Stanislaus writes the state packet. PFD spends and owns account maps.
 
 ## Closing
 
-“Every other team will build on the record. We make the money name a school.”
+“Rankers sort the record. We check the promise, weight the kids, and read the meter.”
