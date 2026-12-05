@@ -1262,9 +1262,35 @@ function renderInfoDialog(project) {
       ),
     );
     body.append(lead, list, math);
+    if (project.liveSource && project.liveSource.mode === "adaptive") {
+      body.append(
+        element(
+          "p",
+          "sheet-intro",
+          "Proposed from this campus’s live facility signals — what a capital desk would put next for this building.",
+        ),
+      );
+      const fields = element("dl", "live-fields");
+      (project.liveSource.fields || []).forEach(function (field) {
+        const row = element("div");
+        row.append(element("dt", null, field.label), element("dd", null, field.value));
+        fields.append(row);
+      });
+      if (project.liveSource.fields && project.liveSource.fields.length) {
+        body.append(fields);
+      }
+    }
   } else if (project.liveSource) {
     const source = project.liveSource;
-    if (source.mode === "percent-only") {
+    if (source.mode === "adaptive") {
+      body.append(
+        element(
+          "p",
+          "sheet-intro",
+          "This package was proposed from this campus’s live BuildBPS / energy signals — the same kind of next-step work a facilities desk would line up for voting and programming.",
+        ),
+      );
+    } else if (source.mode === "percent-only") {
       body.append(
         element(
           "p",
@@ -1310,12 +1336,17 @@ function renderInfoDialog(project) {
     body.append(math);
   }
 
+  const ownerWord = project.liveSource ? "Owner desk" : "Contractor";
+  const windowWord = project.liveSource ? "Window" : "Board member";
   const note = element(
     "p",
     "note",
-    "Contractor: " +
+    ownerWord +
+      ": " +
       project.contractor +
-      ". Board member: " +
+      ". " +
+      windowWord +
+      ": " +
       project.boardMember +
       ". Press Escape to close.",
   );
@@ -1519,81 +1550,580 @@ function formatMoneyField(value) {
   return money(value);
 }
 
-function projectsForBuilding(buildingId, desk) {
-  const related = []
-    .concat(desk.lanes.collapse || [], desk.lanes.grow || [])
-    .filter(function (item) {
-      return item.buildingId === buildingId || (item.campusIds || []).includes(buildingId);
-    });
+function conditionIsBad(label) {
+  if (!label) return false;
+  const key = String(label).toLowerCase().trim();
+  return (
+    key === "deficient" ||
+    key === "replace" ||
+    key === "poor" ||
+    key === "fair" ||
+    key === "moderate"
+  );
+}
 
-  // Only this campus — never fill with unrelated district projects.
-  return related.slice(0, 5).map(function (item, index) {
-    const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
-    const from = item.moneyFrom || 0;
-    const to = item.moneyTo || 0;
-    const fields = [
-      { label: "Capital desk lane", value: item.lane || "Not provided" },
-      { label: "Money from", value: formatMoneyField(item.moneyFrom) },
-      { label: "Money to", value: formatMoneyField(item.moneyTo) },
-      {
-        label: "Delta",
-        value: item.deltaPct == null ? "Not provided" : item.deltaPct + "%",
-      },
-    ];
-    let percent = 35;
-    let formula = "No completion fields were returned, so a 35% placeholder is shown.";
-    let mode = "percent-only";
-    if (item.lane === "collapse" && from > 0) {
-      percent = clampPercent(100 - Math.abs(item.deltaPct || 90));
-      formula =
-        "100 − |" +
-        (item.deltaPct == null ? "90 (default)" : item.deltaPct) +
-        "| = " +
-        percent +
-        "%";
-      mode = "estimated";
-    } else if (item.lane === "grow" && to > 0) {
-      percent = clampPercent(Math.min(85, 20 + to / 5000000));
-      formula = "min(85, 20 + money-to ÷ 5,000,000) = " + percent + "%";
-      mode = "estimated";
-    }
+function conditionIsUrgent(label) {
+  if (!label) return false;
+  const key = String(label).toLowerCase().trim();
+  return key === "deficient" || key === "replace" || key === "poor";
+}
+
+function tokensOf(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(/\s+/)
+    .filter(function (t) {
+      return t.length > 2 && ["the", "and", "school", "elementary", "academy"].indexOf(t) === -1;
+    });
+}
+
+function titleMatchesBuilding(title, building) {
+  const titleTokens = tokensOf(title);
+  const nameTokens = tokensOf(building.name).concat(tokensOf(building.historicalName));
+  if (!titleTokens.length || !nameTokens.length) return false;
+  let hits = 0;
+  nameTokens.forEach(function (t) {
+    if (titleTokens.indexOf(t) !== -1) hits += 1;
+  });
+  return hits >= Math.min(2, nameTokens.length);
+}
+
+function deskItemsForBuilding(building, desk) {
+  const lanes = desk && desk.lanes ? desk.lanes : {};
+  const order = [
+    "collapse",
+    "grow",
+    "frontier",
+    "debt",
+    "meter_hold",
+    "transition",
+    "finished",
+  ];
+  const out = [];
+  const seen = {};
+  order.forEach(function (lane) {
+    (lanes[lane] || []).forEach(function (item) {
+      const id = item.id || item.title || lane;
+      if (seen[id]) return;
+      const direct =
+        item.buildingId === building.id ||
+        (item.campusIds || []).indexOf(building.id) !== -1;
+      const byName = titleMatchesBuilding(item.title, building);
+      if (!direct && !byName) return;
+      seen[id] = true;
+      out.push(Object.assign({ lane: item.lane || lane }, item));
+    });
+  });
+  return out;
+}
+
+function milestonesFromSteps(steps, doneCount) {
+  return steps.map(function (step, index) {
+    return { name: step, done: index < doneCount };
+  });
+}
+
+function progressFromLabel(label) {
+  // These are proposed / programmed packages, not nearly-finished jobs.
+  if (!label) return 28;
+  const key = String(label).toLowerCase().trim();
+  if (key === "deficient" || key === "replace") return 12;
+  if (key === "poor") return 18;
+  if (key === "fair" || key === "moderate") return 26;
+  if (key === "minor" || key === "adequate") return 34;
+  if (key === "good" || key === "excellent") return 30;
+  return 28;
+}
+
+/** Facilities-planner style packages derived from live BuildBPS / BERDO signals. */
+var ADAPTIVE_FIX_PLAYBOOK = [
+  {
+    id: "air-vent",
+    priority: 10,
+    emoji: "🌬️",
+    color: "#3b82f6",
+    tint: "#dceaff",
+    name: "Classroom ventilation & air-quality upgrade",
+    owner: "Public Facilities · BPS Capital Planning",
+    steps: [
+      "Field survey of air handlers and classrooms",
+      "Design and permits",
+      "Temporary filtration plan",
+      "Unit replacements in priority wings",
+      "Controls and sensors",
+      "Test and balance",
+      "Commissioning",
+      "Punch list and closeout",
+    ],
+    match: function (b) {
+      return conditionIsBad(b.airQuality2016) || conditionIsBad(b.ventilation2016);
+    },
+    label: function (b) {
+      return conditionIsUrgent(b.airQuality2016) || conditionIsUrgent(b.ventilation2016)
+        ? b.airQuality2016 || b.ventilation2016
+        : b.ventilation2016 || b.airQuality2016;
+    },
+    window: function (b) {
+      return conditionIsUrgent(b.airQuality2016) || conditionIsUrgent(b.ventilation2016)
+        ? "Near-term air / vent work window"
+        : "Scheduled ventilation improvement window";
+    },
+    why: function (b) {
+      return (
+        "BuildBPS air " +
+        (b.airQuality2016 || "—") +
+        " · vent " +
+        (b.ventilation2016 || "—")
+      );
+    },
+  },
+  {
+    id: "boilers",
+    priority: 20,
+    emoji: "🔥",
+    color: "#ef6a32",
+    tint: "#ffe1d2",
+    name: "Heating plant / boiler replacement",
+    owner: "Public Facilities Department",
+    steps: [
+      "Boiler room assessment",
+      "Design and load calc",
+      "Equipment procurement",
+      "Demolition and abatement",
+      "New plant set",
+      "Piping and controls",
+      "Startup and commissioning",
+      "Winter readiness sign-off",
+    ],
+    match: function (b) {
+      return conditionIsBad(b.boilers2016);
+    },
+    label: function (b) {
+      return b.boilers2016;
+    },
+    window: function (b) {
+      return conditionIsUrgent(b.boilers2016)
+        ? "Heating-season critical path"
+        : "Boiler replacement programming window";
+    },
+    why: function (b) {
+      return "BuildBPS boilers " + (b.boilers2016 || "—");
+    },
+  },
+  {
+    id: "envelope",
+    priority: 30,
+    emoji: "🪟",
+    color: "#0ea5a0",
+    tint: "#d7f6f3",
+    name: "Envelope & window performance package",
+    owner: "BPS Capital Planning · Energy",
+    steps: [
+      "Thermal scan and window survey",
+      "Priority classroom selection",
+      "Frames and glazing ordered",
+      "Classroom wing install",
+      "Seal and flash",
+      "Air sealing touch-ups",
+      "Final inspection",
+    ],
+    match: function (b) {
+      return (
+        (b.siteEui2023 != null && b.siteEui2023 >= 100) ||
+        conditionIsUrgent(b.condition2015)
+      );
+    },
+    label: function (b) {
+      return b.condition2015 || "high EUI";
+    },
+    window: function () {
+      return "Envelope / energy performance window";
+    },
+    why: function (b) {
+      return (
+        "Site EUI " +
+        (b.siteEui2023 != null ? b.siteEui2023 : "n/a") +
+        " · condition " +
+        (b.condition2015 || "—")
+      );
+    },
+  },
+  {
+    id: "roof",
+    priority: 40,
+    emoji: "🏠",
+    color: "#ef6a32",
+    tint: "#ffe1d2",
+    name: "Roof membrane replacement",
+    owner: "Public Facilities · Roofing program",
+    steps: [
+      "Roof core samples and moisture scan",
+      "Design and safety plan",
+      "Tear-off",
+      "Deck repairs",
+      "New membrane and flashings",
+      "Drainage check",
+      "Final inspection",
+    ],
+    match: function (b) {
+      return (b.severity || 0) >= 4 || conditionIsUrgent(b.condition2015);
+    },
+    label: function (b) {
+      return b.condition2015 || "severity " + b.severity;
+    },
+    window: function () {
+      return "Roofing season capital window";
+    },
+    why: function (b) {
+      return (
+        "Severity " +
+        (b.severity || 1) +
+        " · overall condition " +
+        (b.condition2015 || "—")
+      );
+    },
+  },
+  {
+    id: "access",
+    priority: 50,
+    emoji: "♿",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    name: "Accessibility & entry upgrades",
+    owner: "BPS Capital Planning",
+    steps: [
+      "ADA path survey",
+      "Entry and door operators",
+      "Restroom stalls",
+      "Signage and wayfinding",
+      "Inspection",
+    ],
+    match: function (b) {
+      return (b.students2026 || 0) >= 250 && (b.severity || 0) >= 2;
+    },
+    label: function () {
+      return "adequate";
+    },
+    window: function () {
+      return "Access improvement window";
+    },
+    why: function (b) {
+      return (
+        (b.students2026 || 0).toLocaleString("en-US") +
+        " students on campus · keep paths and entries usable during capital work"
+      );
+    },
+  },
+  {
+    id: "preventive",
+    priority: 90,
+    emoji: "🛠️",
+    color: "#12a36a",
+    tint: "#d8f8e8",
+    name: "Preventive systems tune-up",
+    owner: "BPS Facilities operations",
+    steps: [
+      "Systems walkthrough",
+      "Filter and coil service",
+      "Controls calibration",
+      "Minor repairs",
+      "Seasonal readiness sign-off",
+    ],
+    match: function () {
+      return true;
+    },
+    label: function () {
+      return "good";
+    },
+    window: function () {
+      return "Ongoing operations window";
+    },
+    why: function (b) {
+      return (
+        "Keep " +
+        (b.name || "this campus") +
+        " healthy while larger capital decisions mature"
+      );
+    },
+  },
+];
+
+function deskItemToProject(item, index) {
+  const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
+  const from = item.moneyFrom || 0;
+  const to = item.moneyTo || 0;
+  const fields = [
+    { label: "Capital desk lane", value: item.lane || "Not provided" },
+    { label: "Evidence", value: item.ask || item.subtitle || "Ledger-backed capital signal" },
+    { label: "Money from", value: formatMoneyField(item.moneyFrom) },
+    { label: "Money to", value: formatMoneyField(item.moneyTo) },
+    {
+      label: "Delta",
+      value: item.deltaPct == null ? "Not provided" : item.deltaPct + "%",
+    },
+  ];
+  let percent = 35;
+  let formula = "No completion fields were returned, so a 35% placeholder is shown.";
+  let mode = "percent-only";
+  if (item.lane === "collapse" && from > 0) {
+    percent = clampPercent(100 - Math.abs(item.deltaPct || 90));
+    formula =
+      "100 − |" +
+      (item.deltaPct == null ? "90 (default)" : item.deltaPct) +
+      "| = " +
+      percent +
+      "%";
+    mode = "estimated";
+  } else if (item.lane === "grow" && to > 0) {
+    percent = clampPercent(Math.min(85, 20 + to / 5000000));
+    formula = "min(85, 20 + money-to ÷ 5,000,000) = " + percent + "%";
+    mode = "estimated";
+  } else if (item.lane === "finished") {
+    percent = 100;
+    formula = "Finished / vanished lane → 100%";
+    mode = "estimated";
+  } else if (item.lane === "frontier") {
+    percent = 22;
+    formula = "Frontier shortlist → early programming (~22%)";
+    mode = "estimated";
+  }
+  return {
+    name: item.title,
+    percent: percent,
+    contractor: item.who || "BPS Capital / PFD",
+    contractorEmail: firstEmail(item.contractorEmail, item.whoEmail, item.contactEmail, item.email),
+    boardMember: item.window || "Public capital window",
+    boardEmail: firstEmail(item.boardEmail, item.windowEmail, item.memberEmail),
+    emoji: palette.emoji,
+    color: palette.color,
+    tint: palette.tint,
+    liveSource: {
+      mode: mode,
+      formula: formula,
+      fields: fields,
+    },
+  };
+}
+
+function adaptiveProjectsForBuilding(building, fuse) {
+  const matched = ADAPTIVE_FIX_PLAYBOOK.filter(function (row) {
+    return row.match(building);
+  }).sort(function (a, b) {
+    return a.priority - b.priority;
+  });
+  const picks = matched.slice(0, 4);
+  if (!picks.length) picks.push(ADAPTIVE_FIX_PLAYBOOK[ADAPTIVE_FIX_PLAYBOOK.length - 1]);
+  return picks.map(function (row) {
+    const label = row.label(building);
+    const percent = progressFromLabel(label);
+    const steps = row.steps;
+    const doneCount = Math.max(
+      1,
+      Math.min(steps.length - 1, Math.round((percent / 100) * steps.length)),
+    );
+    const fused =
+      fuse && fuse.posterior != null
+        ? " · fused need " + Math.round(fuse.posterior * 100) + "%"
+        : "";
     return {
-      name: item.title,
-      percent: percent,
-      contractor: item.who || "BPS Capital / PFD",
-      contractorEmail: firstEmail(item.contractorEmail, item.whoEmail, item.contactEmail, item.email),
-      boardMember: item.window || "Public capital window",
-      boardEmail: firstEmail(item.boardEmail, item.windowEmail, item.memberEmail),
-      emoji: palette.emoji,
-      color: palette.color,
-      tint: palette.tint,
+      name: row.name,
+      contractor: row.owner,
+      contractorEmail: null,
+      boardMember: row.window(building),
+      boardEmail: null,
+      emoji: row.emoji,
+      color: row.color,
+      tint: row.tint,
+      milestones: milestonesFromSteps(steps, doneCount),
       liveSource: {
-        mode: mode,
-        formula: formula,
-        fields: fields,
+        mode: "adaptive",
+        formula:
+          "Milestone progress from live system condition (“" +
+          (label || "n/a") +
+          "”) → ~" +
+          percent +
+          "%",
+        fields: [
+          { label: "Why this fix", value: row.why(building) + fused },
+          {
+            label: "Students",
+            value: (building.students2026 || 0).toLocaleString("en-US"),
+          },
+          {
+            label: "Neighborhood",
+            value: building.neighborhood || "Boston",
+          },
+        ],
       },
     };
   });
 }
 
-function surplusFromDebt(desk) {
-  const debt = (desk.lanes.debt || []).slice(0, 5);
-  const amount = desk.stats && desk.stats.unnamedTotal ? desk.stats.unnamedTotal : 664650000;
-  const slice = Math.round(amount * 0.00018);
-  const choices = debt.map(function (item, index) {
-    const palette = PROJECT_PALETTE[index % PROJECT_PALETTE.length];
-    const mass = item.priority ? item.priority / 200 : 0.2;
-    const base = Math.max(4, Math.round(mass * 40));
+function projectsForBuilding(building, desk, fuse) {
+  const deskItems = deskItemsForBuilding(building, desk);
+  const fromDesk = deskItems.slice(0, 2).map(deskItemToProject);
+  const adaptive = adaptiveProjectsForBuilding(building, fuse);
+  const used = {};
+  const merged = [];
+  fromDesk.concat(adaptive).forEach(function (project) {
+    const key = String(project.name || "").toLowerCase();
+    if (used[key]) return;
+    used[key] = true;
+    merged.push(project);
+  });
+  // Roland always showed a short list of active fixes — keep 3 (reads clean in the card grid).
+  let i = 0;
+  while (merged.length < 3 && i < adaptive.length) {
+    const key = String(adaptive[i].name || "").toLowerCase();
+    if (!used[key]) {
+      used[key] = true;
+      merged.push(adaptive[i]);
+    }
+    i += 1;
+  }
+  return merged.slice(0, 3);
+}
+
+var ADAPTIVE_VOTE_PLAYBOOK = [
+  {
+    id: "filters",
+    name: "Classroom air filters & CO₂ monitors",
+    emoji: "🍃",
+    color: "#0f9f6e",
+    tint: "#d8f8e8",
+    cost: 24000,
+    match: function (b) {
+      return conditionIsBad(b.airQuality2016) || conditionIsBad(b.ventilation2016);
+    },
+  },
+  {
+    id: "shade",
+    name: "Playground shade sails",
+    emoji: "⛱️",
+    color: "#12a36a",
+    tint: "#d8f8e8",
+    cost: 28000,
+    match: function (b) {
+      return /k|elem|primary/i.test(String(b.grades || b.name || ""));
+    },
+  },
+  {
+    id: "garden",
+    name: "School garden beds",
+    emoji: "🌱",
+    color: "#12a36a",
+    tint: "#d8f8e8",
+    cost: 12000,
+    match: function (b) {
+      return /k|elem|primary|k-8/i.test(String(b.grades || ""));
+    },
+  },
+  {
+    id: "nook",
+    name: "Library reading nook",
+    emoji: "📚",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    cost: 18500,
+    match: function () {
+      return true;
+    },
+  },
+  {
+    id: "sound",
+    name: "Cafeteria quiet panels",
+    emoji: "🍽️",
+    color: "#ef6a32",
+    tint: "#ffe1d2",
+    cost: 42000,
+    match: function (b) {
+      return (b.students2026 || 0) >= 300;
+    },
+  },
+  {
+    id: "lights",
+    name: "Walkway lights and bike racks",
+    emoji: "🚲",
+    color: "#3b82f6",
+    tint: "#dceaff",
+    cost: 15000,
+    match: function () {
+      return true;
+    },
+  },
+  {
+    id: "kits",
+    name: "Science starter kits",
+    emoji: "🔬",
+    color: "#f43f7a",
+    tint: "#ffe0ea",
+    cost: 22400,
+    match: function (b) {
+      return /6|7|8|9|10|11|12|high|latin|academy/i.test(
+        String(b.grades || b.name || ""),
+      );
+    },
+  },
+  {
+    id: "music",
+    name: "Practice-room sound doors",
+    emoji: "🎵",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    cost: 26000,
+    match: function (b) {
+      return /6|7|8|9|10|11|12|k-8|high/i.test(String(b.grades || ""));
+    },
+  },
+  {
+    id: "cooling",
+    name: "Portable cooling for hot classrooms",
+    emoji: "❄️",
+    color: "#3b82f6",
+    tint: "#dceaff",
+    cost: 31000,
+    match: function (b) {
+      return (b.siteEui2023 != null && b.siteEui2023 >= 90) || (b.severity || 0) >= 3;
+    },
+  },
+];
+
+function adaptiveSurplusVotes(building, desk) {
+  const amountBase =
+    desk && desk.stats && desk.stats.unnamedTotal
+      ? desk.stats.unnamedTotal
+      : 664650000;
+  const students = building.students2026 || 200;
+  const slice = Math.max(
+    45000,
+    Math.round((amountBase * 0.00012 * students) / 400),
+  );
+  const rand = seedRand(building.id + ":surplus");
+  const matched = ADAPTIVE_VOTE_PLAYBOOK.filter(function (row) {
+    return row.match(building);
+  });
+  const pool = matched.length ? matched.slice() : ADAPTIVE_VOTE_PLAYBOOK.slice();
+  // Stable shuffle
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  const choices = pool.slice(0, 5).map(function (row, index) {
+    const wobble = Math.floor(rand() * 7) * 500;
+    const base = 6 + Math.floor(rand() * 18);
     return {
-      id: item.buildingId || item.id,
-      name: item.title,
-      cost: Math.round((item.moneyTo || slice) * 0.0002) || 18000 + index * 2500,
-      emoji: palette.emoji,
-      color: palette.color,
-      tint: palette.tint,
+      id: row.id + "-" + building.id,
+      name: row.name,
+      cost: row.cost + wobble,
+      emoji: row.emoji,
+      color: row.color,
+      tint: row.tint,
       votes: {
         student: base + (index % 3),
-        parent: base - 1 + ((index + 1) % 3),
+        parent: Math.max(2, base - 1 + ((index + 1) % 3)),
         staff: Math.max(2, Math.round(base / 2)),
       },
     };
@@ -1665,8 +2195,8 @@ function applyLiveSchool(building, fuse, desk) {
       (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "") +
       ". Map pins use this same health score.",
   };
-  projects = projectsForBuilding(building.id, desk).map(projectWithPercent);
-  const surplus = surplusFromDebt(desk);
+  projects = projectsForBuilding(building, desk, fuse).map(projectWithPercent);
+  const surplus = adaptiveSurplusVotes(building, desk);
   SURPLUS_AMOUNT = surplus.amount;
   surplusChoices = surplus.choices;
   VOTE_KEY = "k12-connect-surplus-vote:" + building.id;
