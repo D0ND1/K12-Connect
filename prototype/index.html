@@ -2,43 +2,55 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>School health</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>School health · Greater Boston</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <main class="page">
-    <div class="chrome">
-      <button type="button" class="back-button" id="back-button">
-        <span class="back-arrow" aria-hidden="true">←</span>
-        Back
-      </button>
-      <div class="data-banner" role="region" aria-label="Data source">
-        <label class="data-toggle" for="live-toggle">
-          <input type="checkbox" role="switch" id="live-toggle" aria-describedby="data-status">
-          <span class="switch" aria-hidden="true"></span>
-          <span class="toggle-label">Show real data</span>
-        </label>
-        <p id="data-status" class="data-status" aria-live="polite"></p>
-      </div>
+<body class="map-body">
+  <h1 class="sr-only">Find your school</h1>
+  <div class="status-bar" id="status-bar">
+    <label class="data-toggle" for="live-toggle">
+      <input type="checkbox" role="switch" id="live-toggle" aria-describedby="data-status">
+      <span class="switch" aria-hidden="true"></span>
+      <span class="toggle-label" id="toggle-label">Demo data</span>
+    </label>
+    <p id="data-status" class="data-status" aria-live="polite"></p>
+  </div>
+
+  <div class="map-bleed">
+    <div id="map" class="leaflet-map" aria-label="Map of Greater Boston schools"></div>
+    <div id="map-fallback" class="map-fallback" hidden>
+      <svg id="fallback-svg" viewBox="0 0 400 460" role="img" aria-label="Simple outline map of Greater Boston school districts"></svg>
     </div>
-    <section id="hero"></section>
-    <section class="repairs" aria-labelledby="repairs-heading">
-      <h2 id="repairs-heading">Fixes in progress</h2>
-      <div id="project-list" class="project-list"></div>
-    </section>
-    <section class="surplus" aria-labelledby="surplus-heading">
-      <h2 id="surplus-heading">Where should the surplus go?</h2>
-      <div id="surplus-root"></div>
-    </section>
-    <p id="note" class="note"></p>
-  </main>
-  <dialog id="score-dialog" class="score-dialog" aria-labelledby="score-dialog-title">
-    <div id="score-sheet" class="sheet"></div>
-  </dialog>
-  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-dialog-title">
-    <div id="info-sheet" class="sheet"></div>
-  </dialog>
-  <script src="app.js"></script>
+    <div class="map-panel">
+      <div class="search-bar">
+        <label class="sr-only" for="school-search">Search schools</label>
+        <input type="search" id="school-search" placeholder="Search schools" autocomplete="off">
+        <button type="button" class="search-clear" id="search-clear" hidden aria-label="Clear search">×</button>
+      </div>
+      <div class="map-filters">
+        <label class="filter">
+          <span>School District</span>
+          <select id="district-select">
+            <option value="">All districts</option>
+          </select>
+        </label>
+        <label class="filter">
+          <span>School Name</span>
+          <select id="school-select">
+            <option value="">Choose a school</option>
+          </select>
+        </label>
+      </div>
+      <p id="no-match" class="no-match" hidden>No schools match</p>
+    </div>
+    <p class="map-credit" id="map-credit"></p>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js" onerror="window.leafletFailed = true;"></script>
+  <script src="config.js"></script>
+  <script src="campuses.js"></script>
+  <script src="map.js"></script>
 </body>
 </html>
