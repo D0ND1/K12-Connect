@@ -339,7 +339,7 @@ function mapPanelPad(schoolCount) {
   var wide = window.matchMedia && window.matchMedia("(min-width: 640px)").matches;
   return {
     paddingTopLeft: wide ? [28, Math.max(24, top - 40)] : [16, top],
-    paddingBottomRight: wide ? [28, 72] : [16, 64],
+    paddingBottomRight: wide ? [36, 88] : [16, 72],
     // City-wide Boston reads best at 12; fewer pins can go closer. flyTo handles a single pick.
     maxZoom: schoolsOverviewMaxZoom(schoolCount || 0),
   };

@@ -85,9 +85,20 @@ cpSync(join(root, "pages-static", "desk.css"), join(site, "desk", "desk.css"));
 cpSync(join(root, "pages-static", "desk.js"), join(site, "desk", "desk.js"));
 
 writeFileSync(join(site, ".nojekyll"), "");
+const pagesBase = "/K12-Connect/";
 writeFileSync(
   join(site, "404.html"),
-  `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./"><title>K12-Connect</title></head><body><p><a href="./">Back to the map</a></p></body></html>\n`,
+  `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${pagesBase}"><title>K12-Connect</title></head><body><p><a href="${pagesBase}">Back to the map</a></p></body></html>\n`,
+);
+// Old local paths people may still open — bounce to Roland map / integrity.
+mkdirSync(join(site, "prototype"), { recursive: true });
+writeFileSync(
+  join(site, "prototype", "index.html"),
+  `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${pagesBase}"><title>K12-Connect</title></head><body><p><a href="${pagesBase}">Open the map</a></p></body></html>\n`,
+);
+writeFileSync(
+  join(site, "prototype", "integrity.html"),
+  `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${pagesBase}integrity.html"><title>K12-Connect</title></head><body><p><a href="${pagesBase}integrity.html">Data integrity</a></p></body></html>\n`,
 );
 
 console.log(
