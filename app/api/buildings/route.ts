@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { listBuildings } from "@/lib/engine/buildings";
-
+import { listEntities } from "@/lib/backend/entities";
+import { ensureWarehouse } from "@/lib/backend/warehouse";
 
 export async function GET() {
-  const buildings = listBuildings();
+  ensureWarehouse();
+  const buildings = listEntities();
   return NextResponse.json({
     count: buildings.length,
-    source: "public+derived",
+    source: "entity hub",
     buildings,
   });
 }

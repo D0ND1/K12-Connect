@@ -1,28 +1,21 @@
 import { NextResponse } from "next/server";
-import { getBuilding } from "@/lib/engine/buildings";
-import { meterForBuilding } from "@/lib/engine/meter";
-import { melKingTrajectory, blackstoneTrajectory } from "@/lib/engine/promise";
-
+import { getEntity } from "@/lib/backend/entities";
+import { searchCapital } from "@/lib/backend/capital-slip";
+import { accountMapFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  ensureWarehouse();
   const { id } = await context.params;
-  const building = getBuilding(id);
+  const building = getEntity(id);
   if (!building) {
     return NextResponse.json({ error: "Building not found" }, { status: 404 });
   }
-  const meter = meterForBuilding(building.id);
-  const capital =
-    /melvin|mckinley|mel king/i.test(`${building.name} ${building.historicalName}`)
-      ? melKingTrajectory()
-      : /blackstone/i.test(building.name)
-        ? blackstoneTrajectory()
-        : [];
   return NextResponse.json({
     building,
-    meter,
-    capital,
+    meter: accountMapFromWarehouse(building.id),
+    capital: searchCapital(building.name.split(" ")[0] || building.historicalName),
   });
 }

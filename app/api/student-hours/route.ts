@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
-import { studentHoursBoard } from "@/lib/engine/student-hours";
-
+import { studentHoursFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
 
 export async function GET(request: Request) {
+  ensureWarehouse();
   const { searchParams } = new URL(request.url);
   const limit = Math.min(Number(searchParams.get("limit") || 25), 141);
-  const board = studentHoursBoard(limit);
+  const sort = searchParams.get("sort") === "equity" ? "equity" : "hours";
+  const board = studentHoursFromWarehouse(limit, sort);
   return NextResponse.json({
-    formula: "studentHours = enrollment_sy2026 × max(severity of air, boilers, ventilation)",
+    formula: {
+      hours: "enrollment_sy2026 × max(severity of air, boilers, ventilation)",
+      equityHours:
+        "studentHours × (0.5 + lowIncomePct) — secondary sort only; never replaces Mel King blend lead",
+    },
     severityMap: {
       Replace: 4,
       Deficient: 4,
@@ -18,7 +23,8 @@ export async function GET(request: Request) {
       Adequate: 1,
       Good: 1,
     },
-    source: "public+derived",
+    sort,
+    source: "k12_warehouse ← public+derived",
     count: board.length,
     board,
   });

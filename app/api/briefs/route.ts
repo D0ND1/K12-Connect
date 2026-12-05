@@ -1,23 +1,12 @@
 import { NextResponse } from "next/server";
-import { buildBriefs, productMeta } from "@/lib/engine/briefs";
-import { studentHoursBoard } from "@/lib/engine/student-hours";
-
+import { boardForUi, buildBriefs, productMeta } from "@/lib/backend/briefs";
+import { ensureWarehouse } from "@/lib/backend/warehouse";
 
 export async function GET() {
-  const briefs = buildBriefs();
-  const board = studentHoursBoard(8).map((b) => ({
-    id: b.id,
-    name: b.name,
-    students: b.students2026,
-    studentHours: b.studentHours,
-    severity: b.severity,
-    air: b.airQuality2016,
-    boilers: b.boilers2016,
-    lowIncomePct: b.lowIncomePct,
-  }));
+  ensureWarehouse();
   return NextResponse.json({
     product: productMeta(),
-    briefs,
-    board,
+    briefs: buildBriefs(),
+    board: boardForUi(),
   });
 }

@@ -1,29 +1,23 @@
 import { NextResponse } from "next/server";
-import { productMeta } from "@/lib/engine/briefs";
-import { studentHoursBoard } from "@/lib/engine/student-hours";
-import { highEuiBoard } from "@/lib/engine/meter";
-import { promiseLedger } from "@/lib/engine/promise";
-
+import { productMeta } from "@/lib/backend/briefs";
+import {
+  ensureWarehouse,
+  getMeta,
+  slipsFromWarehouse,
+  studentHoursFromWarehouse,
+} from "@/lib/backend/warehouse";
 
 export async function GET() {
-  const meta = productMeta();
-  const top = studentHoursBoard(5).map((b) => ({
-    id: b.id,
-    name: b.name,
-    students2026: b.students2026,
-    studentHours: b.studentHours,
-    severity: b.severity,
-  }));
-  const ledger = promiseLedger();
+  const meta = ensureWarehouse();
+  const slips = slipsFromWarehouse() as { id: string; kind: string; title: string }[];
   return NextResponse.json({
-    product: meta,
-    studentHoursTop: top,
-    promiseGaps: ledger.gaps.map((g) => ({
-      id: g.id,
-      title: g.title,
-      kind: g.kind,
-      state: g.state,
-    })),
-    highEuiTop: highEuiBoard(5),
+    product: productMeta(),
+    warehouse: meta,
+    studentHoursTop: studentHoursFromWarehouse(5),
+    equityHoursTop: studentHoursFromWarehouse(5, "equity"),
+    promiseGaps: slips
+      .filter((s) => s.kind === "collapse" || s.kind === "unnamed_absent")
+      .slice(0, 8)
+      .map((s) => ({ id: s.id, title: s.title, kind: s.kind })),
   });
 }

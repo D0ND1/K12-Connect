@@ -25,6 +25,20 @@ This is not a chatbot and not another priority list. The UI is a brief desk. The
 
 ---
 
+## Backend architecture
+
+Built like a facilities **master-data hub**, not a slideshow:
+
+| Layer | What it does |
+| --- | --- |
+| **Entity hub** | Stable `BPS-*` IDs + aliases (McKinley → Mel King). Names/addresses are aliases, never keys. |
+| **Capital slip detector** | Matches schoolish titles across FY24–27 with token jaccard/containment. Classifies collapse / grow / vanish / status / unnamed. Probabilistic match **never invents a cut**. |
+| **Account map** | DOE-style meter↔asset matching with confidence tiers. Multi-account / shared-site → **HOLD**. `autoMergeAllowed: false` always. |
+| **Evidence claims** | Every slip/meter finding gets `claimId` + sourceClass + table + rule (sha1). Resolve via `/api/evidence?claimId=`. |
+| **Warehouse** | Materializes `k12_buildings`, `k12_slips`, `k12_account_maps` into `k12_warehouse.sqlite` (`GET/POST /api/rebuild`). |
+
+Research anchors: UK DfE education estates property model (site/building IDs), DOE Energy Data Management Guide (meter-to-asset + shared-meter flags), MDM practice (meaningless keys; never auto-merge ambiguous matches).
+
 ## Backend (real)
 
 | Endpoint | What it does |
@@ -39,8 +53,13 @@ This is not a chatbot and not another priority list. The UI is a brief desk. The
 | `GET /api/buildings/:id` | One building + meter + capital hits |
 | `GET /api/briefs` | Curated Mel King–led briefs **computed** from the engines |
 | `GET /api/briefs/:id` | Single brief |
+| `GET /api/slips` | Capital slip detector output (+ `?kind=collapse`) |
+| `GET /api/entities` | Entity hub (`?q=mckinley` alias search) |
+| `GET /api/entities/:id` | One entity + capital + scored meter |
+| `GET /api/evidence?claimId=` | Resolve a claim / evidence id |
+| `GET/POST /api/rebuild` | Rematerialize warehouse |
 
-Engine code: `lib/db.ts`, `lib/engine/*`. Evidence DB: `data/schools/schools.sqlite`.
+Engine code: `lib/backend/*`. Source DB: `data/schools/schools.sqlite`. Warehouse: `data/schools/k12_warehouse.sqlite` (generated).
 
 ---
 

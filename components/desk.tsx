@@ -46,6 +46,8 @@ type Payload = {
     line: string;
     close: string;
     builtOn: string;
+    warehouseVersion?: string;
+    architecture?: Record<string, string>;
     district: {
       students: number;
       unnamedTotal: number;
@@ -257,9 +259,9 @@ export function Desk() {
               </p>
             </div>
             <div className="text-right text-sm text-[#5a4d3e]">
-              <p className="font-medium">Live from schools.sqlite</p>
+              <p className="font-medium">Entity hub · slip detector · account map</p>
               <p className="font-mono text-xs tracking-wide">
-                Checked {product.builtOn}
+                warehouse {product.warehouseVersion || "—"} · {product.builtOn}
               </p>
             </div>
           </div>

@@ -9,6 +9,7 @@ declare module "node:sqlite" {
       get: (...params: unknown[]) => unknown;
       run: (...params: unknown[]) => unknown;
     };
+    exec(sql: string): void;
     close(): void;
   }
 }

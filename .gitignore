@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Derived warehouse (rebuilt via /api/rebuild)
+data/schools/k12_warehouse.sqlite
+data/schools/k12_warehouse.sqlite-*
