@@ -91,11 +91,18 @@ function ensureMap() {
     scrollWheelZoom: false,
     zoomControl: true,
   }).setView([42.33, -71.07], 12);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-    subdomains: "abcd",
-    maxZoom: 19,
-  }).addTo(schoolMap);
+  const esri = {
+    attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    maxZoom: 16,
+  };
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    esri
+  ).addTo(schoolMap);
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+    { attribution: esri.attribution, maxZoom: 16, pane: "overlayPane" }
+  ).addTo(schoolMap);
   pinLayer = L.layerGroup().addTo(schoolMap);
   return schoolMap;
 }
