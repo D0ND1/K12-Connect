@@ -111,6 +111,30 @@ try {
     expl.signals?.trap?.label === "SIMULATED",
     expl.signals?.trap?.label,
   );
+  assert(
+    "Explain has plain/desk/technical layers",
+    expl.layers?.audiences?.plain?.inShort &&
+      expl.layers?.audiences?.desk?.ask &&
+      expl.layers?.audiences?.technical?.method &&
+      expl.layers?.principle === "layer_presentation_not_truth",
+    JSON.stringify(expl.layers?.audiences?.plain || {}).slice(0, 120),
+  );
+  const plainView = await fetch(
+    `${baseUrl}/api/explain?buildingId=BPS-097&audience=plain`,
+  ).then((r) => r.json());
+  assert(
+    "Explain audience=plain view",
+    plainView.audience === "plain" &&
+      typeof plainView.view?.inShort === "string" &&
+      Array.isArray(plainView.whatWouldChange),
+    JSON.stringify(plainView.view || {}).slice(0, 100),
+  );
+  const gloss = await fetch(`${baseUrl}/api/glossary`).then((r) => r.json());
+  assert(
+    "Glossary multi-audience entries",
+    (gloss.count || 0) >= 6 && gloss.entries?.[0]?.plain && gloss.entries?.[0]?.technical,
+    String(gloss.count),
+  );
   const msba = await fetch(`${baseUrl}/api/msba`).then((r) => r.json());
   assert(
     "MSBA Boston portfolio loaded",

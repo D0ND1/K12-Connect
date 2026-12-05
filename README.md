@@ -72,6 +72,8 @@ Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA
 | `GET /api/evidence?claimId=` | Resolve a claim / evidence id |
 | `POST /api/rebuild` | Rematerialize warehouse — requires `REBUILD_TOKEN` (GET returns meta only) |
 | `GET /api/lineage` | Provenance census + warehouse freshness |
+| `GET /api/glossary` | Terms explained plain / desk / technical |
+| `GET /api/explain?buildingId=&audience=` | Multi-audience building explain (omit audience for full pack) |
 | `GET /api/explain?buildingId=` | Decision-grade explanation (attribution + trends + ask) |
 | `GET /api/signals` | District signal board (`?buildingId=`, `?msba=1`) |
 | `GET /api/msba` | Boston MSBA portfolio linked to BPS buildings |

@@ -51,11 +51,14 @@ Additive changes only unless noted. All JSON. Warehouse cold-starts via `ensureW
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/api/explain?buildingId=` | Leave-one-out attribution + Theil–Sen trends + ask/who/window |
-| GET | `/api/explain` | District signal board |
+| GET | `/api/explain?buildingId=` | Full pack + **layers** (plain/desk/technical); `?audience=` returns one view |
+| GET | `/api/explain` | District signal board (rows include `plain` one-liner) |
 | GET | `/api/signals` | Same board; `?buildingId=`; `?msba=1` |
 | GET | `/api/msba` | Boston MSBA portfolio + BPS links |
-| GET | `/api/evidence?claimId=` | Resolve from **k12_claims** index (+ briefs) |
+| GET | `/api/evidence?claimId=` | Claim + **layers**; `?audience=` optional |
+| GET | `/api/glossary` | Multi-audience term glossary (`?term=`) |
+| GET | `/api/fuse?buildingId=` | Fusion + **layers**; `?audience=` optional |
+| GET | `/api/pareto?buildingId=` | Pareto explain + **layers** |
 
 ## Warehouse tables (v4)
 

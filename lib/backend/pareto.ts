@@ -136,6 +136,69 @@ export function explainPareto(id: string) {
   const { points, frontier, method, workingSetSize } = paretoFrontier([nid]);
   const me = points.find((p) => p.id === nid);
   if (!me) return null;
+  const insight = me.onFrontier
+    ? `${me.name} is on the Pareto frontier — no other school in the working set beats it on hours, equity, and calendar at once. Hours-alone would still bury it; the calendar axis is why it survives.`
+    : `${me.name} is dominated on the joint (hours, equity, calendar) space by ${me.dominatedBy.length} school(s). A single-axis ranker may still surface it for the wrong reason.`;
+  const layers = {
+    principle: "layer_presentation_not_truth" as const,
+    claimId: null as string | null,
+    audiences: {
+      plain: {
+        headline: me.onFrontier
+          ? `${me.name} is not clearly beaten on every measure at once`
+          : `${me.name} is beaten on the combined measures by other schools`,
+        inShort: me.onFrontier
+          ? "Looking at kids, fairness, and timing together — this school stays in the conversation."
+          : "On the combined view, other schools cover this one — a single-score list might still show it for the wrong reason.",
+        whyItMatters: [
+          insight,
+          `Axes used: student-hours, equity-hours, calendar urgency (working set ${workingSetSize}).`,
+        ],
+        whatItIsNot: "Not a ranking of who gets funded. An anti-ranker check against single-axis sorts.",
+        nextStep: "Open the building explain pack and the district desk — do not collapse to one score.",
+      },
+      desk: {
+        ask: me.onFrontier
+          ? "Keep this campus visible when hours-only sorts bury it."
+          : "If a single-axis list surfaces this campus, ask which axis and why.",
+        who: "Anti-ranker / desk brief authors",
+        window: "Whenever someone proposes a top-N by one metric",
+        drivers: [
+          `hours=${me.axes.hours.toFixed(3)}`,
+          `equity=${me.axes.equity.toFixed(3)}`,
+          `calendar=${me.axes.calendar.toFixed(3)}`,
+          `onFrontier=${me.onFrontier}`,
+        ],
+        holds: [],
+        evidenceHints: [
+          `GET /api/pareto?buildingId=${nid}`,
+          `GET /api/explain?buildingId=${nid}`,
+          "GET /api/glossary?term=Pareto",
+        ],
+      },
+      technical: {
+        method,
+        metrics: {
+          workingSetSize,
+          onFrontier: me.onFrontier ? 1 : 0,
+          dominatedBy: me.dominatedBy.length,
+          studentHours: me.studentHours,
+          equityHours: me.equityHours,
+        },
+        sourceClasses: ["derived", "computed", "adopted_pdf (calendar)"],
+        limits: [
+          "Frontier membership is relative to the working set, not absolute virtue.",
+          "Forced ID inclusion can expand the comparison set for one-campus explain.",
+        ],
+        reconstruct: `pareto ${nid} · frontier=${me.onFrontier}`,
+      },
+    },
+    whatWouldChange: [
+      "Changing calendar scores or enrollment can move frontier membership.",
+      "Expanding the working set can dominate a previously undominated point.",
+    ],
+    missing: [],
+  };
   return {
     method,
     workingSetSize,
@@ -144,9 +207,8 @@ export function explainPareto(id: string) {
     dominatedBy: me.dominatedBy
       .map((d) => points.find((p) => p.id === d))
       .filter(Boolean),
-    frontierPeers: frontier.filter((p) => p.id !== id).slice(0, 8),
-    insight: me.onFrontier
-      ? `${me.name} is on the Pareto frontier — no other school in the working set beats it on hours, equity, and calendar at once. Hours-alone would still bury it; the calendar axis is why it survives.`
-      : `${me.name} is dominated on the joint (hours, equity, calendar) space by ${me.dominatedBy.length} school(s). A single-axis ranker may still surface it for the wrong reason.`,
+    frontierPeers: frontier.filter((p) => p.id !== nid).slice(0, 8),
+    insight,
+    layers,
   };
 }

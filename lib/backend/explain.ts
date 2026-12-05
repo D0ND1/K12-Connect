@@ -6,6 +6,10 @@ import { detectSlips } from "@/lib/backend/capital-slip";
 import { buildingSignals } from "@/lib/backend/signals";
 import { leaveOneOutAttribution } from "@/lib/backend/stats";
 import { cite, claim } from "@/lib/backend/evidence";
+import {
+  audiencesForBuilding,
+  type AudienceLayers,
+} from "@/lib/backend/multi-explain";
 
 export type BuildingExplanation = {
   buildingId: string;
@@ -36,6 +40,8 @@ export type BuildingExplanation = {
   who: string;
   window: string;
   claim: ReturnType<typeof claim>;
+  /** Multi-audience layers — same truth, different depth (plain / desk / technical). */
+  layers: AudienceLayers;
 };
 
 /**
@@ -209,6 +215,42 @@ export function explainBuilding(buildingId: string): BuildingExplanation | null 
     },
   );
 
+  const layers = audiencesForBuilding({
+    buildingId: e.id,
+    name: e.name,
+    neighborhood: e.neighborhood,
+    headline,
+    summary: summaryParts.join(" "),
+    ask,
+    who,
+    window,
+    studentHours: e.studentHours,
+    students2026: e.students2026,
+    promiseState,
+    kidsState,
+    meterState,
+    promiseBullets,
+    kidsBullets,
+    meterBullets,
+    posterior: attribution?.baseline ?? fused?.posterior ?? null,
+    topDriver,
+    method:
+      fused?.method ||
+      "leave-one-out attribution on reliability-weighted fusion; Theil–Sen on PUBLIC series",
+    attributions: (attribution?.attributions ?? []).map((a) => ({
+      id: a.id,
+      deltaIfRemoved: a.deltaIfRemoved,
+    })),
+    voi: fused?.voi ?? null,
+    utilityAccounts: meter.utilityAccounts,
+    meterTier: meter.tier,
+    enrollmentDirection: signals?.enrollment?.direction ?? null,
+    enrollmentPctChange: signals?.enrollment?.pctChange ?? null,
+    slipKinds: slips.map((s) => s.kind),
+    claimId: explClaim.claimId,
+    hasTrap: Boolean(signals?.trap),
+  });
+
   return {
     buildingId: e.id,
     name: e.name,
@@ -241,6 +283,7 @@ export function explainBuilding(buildingId: string): BuildingExplanation | null 
     who,
     window,
     claim: explClaim,
+    layers,
   };
 }
 
@@ -259,20 +302,35 @@ export function districtSignalBoard(limit = 25) {
     .map((e) => {
       const enr = buildingSignals(e.id);
       const meter = accountMapFromWarehouse(e.id);
+      const enrollmentDirection = enr?.enrollment?.direction ?? "unknown";
+      const enrollmentPctChange = enr?.enrollment?.pctChange ?? null;
+      const deficientSystems = enr?.systemsDeficient.length ?? 0;
+      const msbaLinks = enr?.msba.length ?? 0;
+      const plainBits: string[] = [
+        `${e.name}: ${e.studentHours.toLocaleString("en-US")} student-hours`,
+      ];
+      if (enrollmentDirection === "falling" && enrollmentPctChange != null) {
+        plainBits.push(`enrollment ${enrollmentPctChange}%`);
+      }
+      if (deficientSystems) plainBits.push(`${deficientSystems} deficient systems`);
+      if (meter.utilityAccounts > 1) plainBits.push("meter HOLD");
+      if (msbaLinks) plainBits.push(`${msbaLinks} MSBA link(s)`);
       return {
         id: e.id,
         name: e.name,
         neighborhood: e.neighborhood,
         students: e.students2026,
         studentHours: e.studentHours,
-        enrollmentDirection: enr?.enrollment?.direction ?? "unknown",
-        enrollmentPctChange: enr?.enrollment?.pctChange ?? null,
+        enrollmentDirection,
+        enrollmentPctChange,
         euiDirection: enr?.eui?.direction ?? "unknown",
         euiPctChange: enr?.eui?.pctChange ?? null,
-        deficientSystems: enr?.systemsDeficient.length ?? 0,
-        msbaLinks: enr?.msba.length ?? 0,
+        deficientSystems,
+        msbaLinks,
         meterTier: meter.tier,
         utilityAccounts: meter.utilityAccounts,
+        plain: plainBits.join(" · "),
+        desk: `explain?buildingId=${e.id}`,
       };
     })
     .sort((a, b) => {
@@ -293,6 +351,8 @@ export function districtSignalBoard(limit = 25) {
   return {
     method:
       "District signal board from PUBLIC enrollment Theil–Sen, BERDO EUI trends, BuildBPS systems, MSBA links, warehouse account maps.",
+    explainability:
+      "Each row includes plain (anyone) and desk (link to full multi-audience explain). Same underlying signals.",
     count: rows.length,
     rows,
   };

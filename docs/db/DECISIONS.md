@@ -52,6 +52,7 @@
 | `POST /api/rebuild` | Rematerialize only with matching `REBUILD_TOKEN`; 401 when unset/wrong; 429 cooldown; 409 if busy. |
 | `GET /api/lineage` | Source-class table census + warehouse freshness (no paths / exception text). |
 | Query limits | `clampLimit` caps board sizes (explain/signals ≤50, debt ≤60, student-hours ≤141). |
+| Multi-audience explain | ATRS/ICO-style layers: plain / desk / technical share one claimId and numbers; `?audience=` selects a view. Glossary at `/api/glossary`. |
 | `GET /api/explain?buildingId=` | Decision-grade explanation: leave-one-out fusion attribution + Theil–Sen trends + ask/who/window. |
 | `GET /api/signals` | District signal board; `?buildingId=` one campus; `?msba=1` Boston MSBA list. |
 | `GET /api/msba` | Derived MSBA Boston portfolio + BPS fuzzy links. |

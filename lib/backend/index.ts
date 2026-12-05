@@ -18,3 +18,4 @@ export * from "@/lib/backend/explain";
 export * from "@/lib/backend/ops-layer";
 export * from "@/lib/backend/api-guard";
 export * from "@/lib/backend/lineage";
+export * from "@/lib/backend/multi-explain";

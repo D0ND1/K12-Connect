@@ -3,6 +3,7 @@ import { calendarForEntity } from "@/lib/backend/calendar";
 import { accountMapFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
 import { detectSlips, searchCapitalForBuilding } from "@/lib/backend/capital-slip";
 import { cite, claim } from "@/lib/backend/evidence";
+import { audiencesForFuse } from "@/lib/backend/multi-explain";
 
 /**
  * Reliability-weighted evidence fusion (Bayesian-lite).
@@ -116,13 +117,31 @@ export function fuseBuilding(buildingId: string) {
     },
   );
 
+  const posteriorRounded = Math.round(posterior * 1000) / 1000;
+  const method =
+    "Reliability-weighted evidence fusion (Bayesian-lite). Low-trust meter channels cannot dominate.";
+  const layers = audiencesForFuse({
+    buildingId: id,
+    name: e.name,
+    posterior: posteriorRounded,
+    method,
+    channels: channels.map((c) => ({
+      lens: c.lens,
+      signal: c.signal,
+      reliability: c.reliability,
+      sourceClass: c.sourceClass,
+    })),
+    voi,
+    claimId: fused.claimId,
+    meterTier: meter.tier,
+  });
+
   return {
     buildingId: id,
     name: e.name,
-    method:
-      "Reliability-weighted evidence fusion (Bayesian-lite). Low-trust meter channels cannot dominate.",
+    method,
     channels,
-    posterior: Math.round(posterior * 1000) / 1000,
+    posterior: posteriorRounded,
     voi,
     claim: fused,
     calendar: cal,
@@ -132,6 +151,7 @@ export function fuseBuilding(buildingId: string) {
       kind: s.kind,
       claimId: s.claim.claimId,
     })),
+    layers,
   };
 }
 

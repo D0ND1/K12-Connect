@@ -24,6 +24,7 @@ const paths = [
   "/api/msba",
   "/api/evidence",
   "/api/lineage",
+  "/api/glossary",
 ];
 
 const checks = [];
