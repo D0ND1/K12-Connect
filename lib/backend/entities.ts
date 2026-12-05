@@ -30,6 +30,9 @@ export type BuildingEntity = {
   address: string;
   street: ReturnType<typeof parseStreet>;
   neighborhood: string | null;
+  lat: number | null;
+  lon: number | null;
+  grades: string | null;
   students2026: number;
   lowIncomePct: number | null;
   airQuality2016: string | null;
@@ -65,6 +68,9 @@ export function listEntities(): BuildingEntity[] {
         d.SCHOOL_NAME_BUILDBPS as historicalName,
         d.ADDRESS as address,
         d.NEIGHBORHOOD as neighborhood,
+        d.LAT as lat,
+        d.LON as lon,
+        d.GRADES_2015 as grades,
         d.ENROLLMENT_SY2026 as students,
         d.LOW_INCOME_PCT_SY2026 as lowIncome,
         d.SITE_EUI_KBTU_SF_2023 as eui,
@@ -105,6 +111,9 @@ export function listEntities(): BuildingEntity[] {
       address,
       street: parseStreet(address),
       neighborhood: (r.neighborhood as string) || null,
+      lat: num(r.lat) || null,
+      lon: num(r.lon) || null,
+      grades: (r.grades as string) || null,
       students2026: students,
       lowIncomePct,
       airQuality2016: air,

@@ -38,6 +38,142 @@ let SURPLUS_AMOUNT = 0;
 let VOTE_KEY = "k12-connect-surplus-vote";
 let liveRoster = [];
 let liveDesk = null;
+let schoolMap = null;
+let pinLayer = null;
+
+const STAR_COLOR = {
+  5: "#12a36a",
+  4: "#3b82f6",
+  3: "#e2a325",
+  2: "#ef6a32",
+  1: "#c2410c",
+};
+
+function starColor(stars) {
+  return STAR_COLOR[stars] || STAR_COLOR[3];
+}
+
+function starsFor(building) {
+  const factors = buildScoreFactors(building, null);
+  const hundredths = factors.reduce(function (sum, factor) {
+    return sum + factor.score * factor.weightPercent;
+  }, 0);
+  return Math.max(1, Math.min(5, Math.round(hundredths / 100)));
+}
+
+function renderLegend() {
+  const ul = document.getElementById("map-legend");
+  if (!ul) return;
+  const items = [
+    [5, "Doing great"],
+    [4, "Holding steady"],
+    [3, "Needs attention"],
+    [2, "Urgent gaps"],
+    [1, "Critical gaps"],
+  ];
+  ul.replaceChildren();
+  items.forEach(function (item) {
+    const li = document.createElement("li");
+    const sw = document.createElement("span");
+    sw.className = "map-swatch";
+    sw.style.background = starColor(item[0]);
+    li.append(sw, document.createTextNode(item[1]));
+    ul.append(li);
+  });
+}
+
+function ensureMap() {
+  if (schoolMap) return schoolMap;
+  if (typeof L === "undefined") return null;
+  const el = document.getElementById("school-map");
+  if (!el) return null;
+  schoolMap = L.map(el, {
+    scrollWheelZoom: false,
+    zoomControl: true,
+  }).setView([42.33, -71.07], 12);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+    subdomains: "abcd",
+    maxZoom: 19,
+  }).addTo(schoolMap);
+  pinLayer = L.layerGroup().addTo(schoolMap);
+  return schoolMap;
+}
+
+function openSchool(id, fitMap) {
+  const next = liveRoster.find(function (b) {
+    return b.id === id;
+  });
+  if (!next || !liveDesk) return;
+  const select = document.getElementById("school-select");
+  if (select) select.value = next.id;
+  const url = new URL(window.location.href);
+  url.searchParams.set("school", next.id);
+  window.history.replaceState({}, "", url);
+  fetch("/api/fuse?buildingId=" + encodeURIComponent(next.id))
+    .then(function (r) {
+      return r.ok ? r.json() : null;
+    })
+    .then(function (fuse) {
+      renderSchool(next, fuse, liveDesk);
+      renderMap(liveRoster, next.id, fitMap);
+    })
+    .catch(function () {
+      renderSchool(next, null, liveDesk);
+      renderMap(liveRoster, next.id, fitMap);
+    });
+}
+
+function renderMap(buildings, selectedId, fit) {
+  renderLegend();
+  const map = ensureMap();
+  const host = document.getElementById("school-map");
+  if (!map || !pinLayer) {
+    if (host && !host.textContent) {
+      host.textContent = "Map could not load. The school card below still works.";
+    }
+    return;
+  }
+  pinLayer.clearLayers();
+  const bounds = [];
+  buildings.forEach(function (b) {
+    if (b.lat == null || b.lon == null) return;
+    const selected = b.id === selectedId;
+    const stars = starsFor(b);
+    const size = selected ? 22 : 14;
+    const icon = L.divIcon({
+      className: "",
+      html:
+        '<span class="pin' +
+        (selected ? " is-selected" : "") +
+        '" style="background:' +
+        starColor(stars) +
+        ";width:" +
+        size +
+        "px;height:" +
+        size +
+        'px"></span>',
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+    });
+    const marker = L.marker([b.lat, b.lon], {
+      icon: icon,
+      title: b.name + " · " + healthLabel(stars),
+      zIndexOffset: selected ? 500 : 0,
+    });
+    marker.on("click", function () {
+      openSchool(b.id, false);
+    });
+    marker.addTo(pinLayer);
+    bounds.push([b.lat, b.lon]);
+  });
+  if (fit !== false && bounds.length) {
+    map.fitBounds(bounds, { padding: [28, 28], maxZoom: 13 });
+  }
+  window.setTimeout(function () {
+    map.invalidateSize();
+  }, 60);
+}
 
 let ballot = { role: null, choice: null };
 let voteMessage = "";
@@ -900,23 +1036,7 @@ function fillSchoolSelect(buildings, selectedId) {
     select.append(opt);
   });
   select.onchange = function () {
-    const next = liveRoster.find(function (b) {
-      return b.id === select.value;
-    });
-    if (!next || !liveDesk) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("school", next.id);
-    window.history.replaceState({}, "", url);
-    fetch("/api/fuse?buildingId=" + encodeURIComponent(next.id))
-      .then(function (r) {
-        return r.ok ? r.json() : null;
-      })
-      .then(function (fuse) {
-        renderSchool(next, fuse, liveDesk);
-      })
-      .catch(function () {
-        renderSchool(next, null, liveDesk);
-      });
+    openSchool(select.value, false);
   };
 }
 
@@ -993,6 +1113,7 @@ async function boot() {
     const banner = document.querySelector(".loading-banner, .error-banner");
     if (banner) banner.remove();
     renderSchool(selected, fuse, desk);
+    renderMap(liveRoster, selected.id, true);
   } catch (error) {
     showBanner(
       "error",
