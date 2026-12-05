@@ -8,11 +8,12 @@
 | Runtime | Node **v22.23.5** (experimental sqlite warning) |
 | Framework | Next.js **16.5.0** Route Handlers under `app/api/*` |
 | ORM / migrations | **None** — raw SQL; warehouse DDL versioned via `WAREHOUSE_SCHEMA_VERSION` in `lib/backend/warehouse.ts` |
-| Schema version | **3** (stored in `meta.schema_version`; mismatch → rebuild) |
+| Schema version | **4** (stored in `meta.schema_version`; mismatch → rebuild) |
 | Pooler | N/A (single-process `DatabaseSync` handles) |
 | Source DB (read-only) | `data/schools/schools.sqlite` (~38 MB) — PUBLIC/DERIVED/SIMULATED tables |
 | Warehouse DB (read/write) | `data/schools/k12_warehouse.sqlite` (WAL, `foreign_keys=ON`, `busy_timeout=5000`) |
-| Warehouse tables | `k12_buildings`, `k12_slips`, `k12_energy_accounts`, `k12_account_maps`, `k12_enrollment_series`, `k12_eui_series`, `k12_buildbps_systems`, `k12_msba_links`, `meta` |
+| Warehouse tables | v4: buildings, slips, energy accounts/maps/yearly, enrollment/EUI series, BuildBPS systems, MSBA links, neighborhood capital, building pulse, claims index, meta |
+| Contracts | `docs/db/CONTRACTS.md` |
 | Hot volumes | `public_energy_monthly_bps` **150,912** → aggregated **1,417** account×street rows; buildings **141**; slips **88**; account maps **141** (full roster) |
 | Tests | `npm run verify` → `verify-engine.mjs` + `verify-warehouse.mjs` |
 
@@ -41,8 +42,7 @@
 
 ### Work in progress
 
-- None blocking. Publish of `k12-connect` awaits user confirm + terms in Grok Build.
-- Frontend/UX owned elsewhere; backend contract changes must be documented without editing UI files under specialist rules.
+- Backend schema v4 complete. Publish of `k12-connect` awaits user confirm + terms in Grok Build (frontend/UX out of specialist scope).
 
 ### API contract notes (additive)
 
@@ -58,6 +58,12 @@
 ---
 
 ## Decision log
+
+### 2026-12-05 — Schema v4 ops layers (pulse, claims, energy yearly)
+
+- **Decision:** Add `k12_energy_yearly`, `k12_neighborhood_capital`, `k12_building_pulse`, `k12_claims`. Evidence API resolves from the claims index. Desk/overview/entities carry pulse annotations.
+- **Why:** Finish the backend loop — every claim resolvable, every desk item explainable from PUBLIC trends, yearly meter context without scanning 150k rows live.
+- **Rollback:** Drop ops materialization; set schema version to 3.
 
 ### 2026-12-05 — Schema v3 signals + explain (real ledgers only)
 

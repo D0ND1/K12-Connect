@@ -15,3 +15,4 @@ export * from "@/lib/backend/district";
 export * from "@/lib/backend/stats";
 export * from "@/lib/backend/signals";
 export * from "@/lib/backend/explain";
+export * from "@/lib/backend/ops-layer";

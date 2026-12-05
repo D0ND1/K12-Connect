@@ -40,7 +40,7 @@ Built like a facilities **master-data hub** with an anti-ranker decision layer:
 | **Promise-debt** | Softmax attention mass over the unnamed `$664.65M` line. Portfolio debt under uncertainty — **not an appropriation**. |
 | **Evidence fusion** | Reliability-weighted Bayesian-lite posterior. Meter reliability = account-map confidence. Value-of-information flag when mapping would move the fused need. |
 | **Evidence claims** | Every slip/meter/debt/fuse finding gets `claimId` + sourceClass + table + rule (sha1). |
-| **Warehouse** | Schema v3: buildings, slips, energy accounts, full-roster account maps, enrollment/EUI series, BuildBPS systems, MSBA links. |
+| **Warehouse** | Schema v4: buildings, slips, energy accounts/maps/yearly, enrollment/EUI series, BuildBPS systems, MSBA links, neighborhood capital, building pulse, claims index. |
 | **Explain** | Leave-one-out fusion attribution + Theil–Sen enrollment/EUI trends + BuildBPS/MSBA context — real PUBLIC/DERIVED only. |
 
 Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA-style non-domination), equity+condition capital methods, Bayesian fusion under conflicting evidence, UK DfE estates property model, DOE Energy Data Management Guide, MDM (meaningless keys; never auto-merge).

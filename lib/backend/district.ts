@@ -10,6 +10,7 @@ import {
   meterHoldMapsFromWarehouse,
   studentHoursFromWarehouse,
 } from "@/lib/backend/warehouse";
+import { pulseFromWarehouse, type BuildingPulse } from "@/lib/backend/ops-layer";
 
 export type DeskLane =
   | "frontier"
@@ -46,6 +47,15 @@ export type DeskItem = {
   };
   claimIds: string[];
   sources: { label: string; detail: string; href?: string }[];
+  /** Schema v4 pulse annotations when a building is attached. */
+  pulse?: Pick<
+    BuildingPulse,
+    | "enrollmentDirection"
+    | "enrollmentPctChange"
+    | "euiDirection"
+    | "deficientSystems"
+    | "msbaLinks"
+  > | null;
 };
 
 function money(n: number): string {
@@ -494,13 +504,40 @@ function computeDistrictDesk(): {
     });
   }
 
+  // Annotate attached buildings with schema-v4 pulse (enrollment/EUI/MSBA/systems).
+  for (const lane of Object.values(lanes)) {
+    for (const item of lane) {
+      if (!item.buildingId) {
+        item.pulse = null;
+        continue;
+      }
+      const p = pulseFromWarehouse(item.buildingId);
+      item.pulse = p
+        ? {
+            enrollmentDirection: p.enrollmentDirection,
+            enrollmentPctChange: p.enrollmentPctChange,
+            euiDirection: p.euiDirection,
+            deficientSystems: p.deficientSystems,
+            msbaLinks: p.msbaLinks,
+          }
+        : null;
+      if (p?.enrollmentDirection === "falling" && (p.enrollmentPctChange ?? 0) < -25) {
+        item.priority += 4;
+        item.sources.push({
+          label: "Enrollment trend",
+          detail: `${p.enrollmentDirection} ${p.enrollmentPctChange}% · GET /api/explain?buildingId=${item.buildingId}`,
+        });
+      }
+    }
+  }
+
   const queue = Object.values(lanes)
     .flat()
     .sort((a, b) => b.priority - a.priority);
 
   return {
     method:
-      "District desk = multi-lane queue (Pareto frontier, capital collapses, grows, promise-debt, meter HOLDs, closure transitions, finished≠cut). Not a single-school product.",
+      "District desk = multi-lane queue (Pareto frontier, capital collapses, grows, promise-debt, meter HOLDs, closure transitions, finished≠cut). Pulse annotations from PUBLIC trends (schema v4).",
     generatedAt: new Date().toISOString(),
     lanes,
     queue,

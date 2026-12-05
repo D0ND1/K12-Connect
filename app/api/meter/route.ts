@@ -6,6 +6,8 @@ import {
   accountMapFromWarehouse,
   multiAccountBoardFromWarehouse,
 } from "@/lib/backend/warehouse";
+import { energyYearlyForStreet, pulseFromWarehouse } from "@/lib/backend/ops-layer";
+import { euiTrendForBuilding } from "@/lib/backend/signals";
 
 export async function GET(request: Request) {
   ensureWarehouse();
@@ -15,17 +17,30 @@ export async function GET(request: Request) {
   const board = searchParams.get("board");
 
   if (buildingId) {
+    const id = buildingId.toUpperCase();
+    const building = listEntities().find((b) => b.id === id) ?? null;
+    const map = accountMapFromWarehouse(id);
+    const fragment =
+      building?.street.fragment ||
+      (address ? address : map.addressQuery) ||
+      "";
     return NextResponse.json({
-      ...accountMapFromWarehouse(buildingId),
-      building: listEntities().find((b) => b.id === buildingId.toUpperCase()) ?? null,
+      ...map,
+      building,
       medianSchoolEui: medianEui(),
+      euiTrend: euiTrendForBuilding(id),
+      pulse: pulseFromWarehouse(id),
+      energyYearly: fragment ? energyYearlyForStreet(fragment, 48) : [],
       arpRule:
         "ARP today co-funds roofs, windows/doors, and heat pumps — not boiler swaps from gas charts.",
       autoMergePolicy: "never",
     });
   }
   if (address) {
-    return NextResponse.json(mapAccounts(address));
+    return NextResponse.json({
+      ...mapAccounts(address),
+      energyYearly: energyYearlyForStreet(address, 48),
+    });
   }
   if (board === "multi") {
     return NextResponse.json({

@@ -4,11 +4,15 @@ import {
   ensureWarehouse,
   slipsFromWarehouse,
   studentHoursFromWarehouse,
+  warehouseIntegrity,
+  getMeta,
 } from "@/lib/backend/warehouse";
 import { paretoFrontier } from "@/lib/backend/pareto";
 import { runCounterfactualAudit } from "@/lib/backend/counterfactual";
 import { allocatePromiseDebt } from "@/lib/backend/promise-debt";
 import { buildDistrictDesk } from "@/lib/backend/district";
+import { bostonMsbaProjects } from "@/lib/backend/signals";
+import { listPulsesFromWarehouse, neighborhoodsFromWarehouse } from "@/lib/backend/ops-layer";
 
 export async function GET() {
   const meta = ensureWarehouse();
@@ -21,9 +25,13 @@ export async function GET() {
   const { frontier, method: paretoMethod } = paretoFrontier();
   const audit = runCounterfactualAudit();
   const debt = allocatePromiseDebt(8);
+  const msba = bostonMsbaProjects();
+  const pulses = listPulsesFromWarehouse(12);
+  const integrity = warehouseIntegrity();
   return NextResponse.json({
     product: productMeta(desk),
-    warehouse: meta,
+    warehouse: getMeta() ?? meta,
+    integrity,
     studentHoursTop: studentHoursFromWarehouse(5),
     equityHoursTop: studentHoursFromWarehouse(5, "equity"),
     promiseGaps: slips
@@ -39,6 +47,15 @@ export async function GET() {
         priority: Math.round(q.priority),
       })),
       neighborhoods: desk.neighborhoods.slice(0, 6),
+    },
+    signals: {
+      method: "Building pulse from PUBLIC enrollment/EUI trends + BuildBPS + MSBA + meter maps",
+      pressureTop: pulses,
+      neighborhoods: neighborhoodsFromWarehouse().slice(0, 8),
+      msba: {
+        count: msba.length,
+        linked: msba.filter((m) => m.buildingId).length,
+      },
     },
     antiRanker: {
       paretoMethod,

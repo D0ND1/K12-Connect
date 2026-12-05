@@ -38,8 +38,8 @@ try {
     `buildings=${body?.meta?.buildingCount} maps=${body?.meta?.accountMapCount}`,
   );
   assert(
-    "Rebuild: schema version 3",
-    body?.meta?.schemaVersion === 3,
+    "Rebuild: schema version 4",
+    body?.meta?.schemaVersion === 4,
     String(body?.meta?.schemaVersion),
   );
   assert(
@@ -56,6 +56,21 @@ try {
     "Rebuild: MSBA Boston links",
     (body?.meta?.msbaRows || 0) >= 20,
     String(body?.meta?.msbaRows),
+  );
+  assert(
+    "Rebuild: energy yearly rows",
+    (body?.meta?.energyYearlyRows || 0) >= 5000,
+    String(body?.meta?.energyYearlyRows),
+  );
+  assert(
+    "Rebuild: pulse rows == buildings",
+    body?.meta?.pulseRows === body?.meta?.buildingCount,
+    String(body?.meta?.pulseRows),
+  );
+  assert(
+    "Rebuild: claims indexed",
+    (body?.meta?.claimRows || 0) >= 200,
+    String(body?.meta?.claimRows),
   );
   assert(
     "Rebuild: energy accounts materialized",
@@ -107,7 +122,7 @@ assert("Warehouse energy accounts ≥ 1000", Number(energy?.c) >= 1000, energy?.
 assert("No orphan account maps", Number(orphanMaps?.c) === 0, orphanMaps?.c);
 assert("Multi-account maps exist", Number(multi?.c) >= 5, multi?.c);
 assert("foreign_keys ON", Number(fk?.foreign_keys) === 1, fk?.foreign_keys);
-assert("meta schema_version=3", String(schema?.value) === "3", schema?.value);
+assert("meta schema_version=4", String(schema?.value) === "4", schema?.value);
 
 const enrN = wh.prepare("SELECT COUNT(*) as c FROM k12_enrollment_series").get();
 const euiN = wh.prepare("SELECT COUNT(*) as c FROM k12_eui_series").get();
@@ -117,6 +132,15 @@ assert("Enrollment series materialized", Number(enrN?.c) >= 500, enrN?.c);
 assert("EUI series materialized", Number(euiN?.c) >= 100, euiN?.c);
 assert("BuildBPS systems materialized", Number(sysN?.c) >= 500, sysN?.c);
 assert("MSBA links materialized", Number(msbaN?.c) >= 20, msbaN?.c);
+
+const yearlyN = wh.prepare("SELECT COUNT(*) as c FROM k12_energy_yearly").get();
+const hoodN = wh.prepare("SELECT COUNT(*) as c FROM k12_neighborhood_capital").get();
+const pulseN = wh.prepare("SELECT COUNT(*) as c FROM k12_building_pulse").get();
+const claimN = wh.prepare("SELECT COUNT(*) as c FROM k12_claims").get();
+assert("Energy yearly materialized", Number(yearlyN?.c) >= 5000, yearlyN?.c);
+assert("Neighborhood capital materialized", Number(hoodN?.c) >= 10, hoodN?.c);
+assert("Building pulse == buildings", Number(pulseN?.c) === Number(buildings?.c), pulseN?.c);
+assert("Claims index populated", Number(claimN?.c) >= 200, claimN?.c);
 
 // Known probes must still flag multi-account after full materialize
 const peace = wh
