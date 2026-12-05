@@ -1,5 +1,5 @@
 import { getEntity } from "@/lib/backend/entities";
-import { calendarUrgency } from "@/lib/backend/calendar";
+import { calendarForEntity } from "@/lib/backend/calendar";
 import { accountMapFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
 import { detectSlips, searchCapital } from "@/lib/backend/capital-slip";
 import { cite, claim } from "@/lib/backend/evidence";
@@ -17,7 +17,7 @@ export function fuseBuilding(buildingId: string) {
   const e = getEntity(buildingId);
   if (!e) return null;
 
-  const cal = calendarUrgency(buildingId);
+  const cal = calendarForEntity(e);
   const meter = accountMapFromWarehouse(buildingId);
   const capital = searchCapital(e.name.split(/\s+/).slice(0, 2).join(" "));
   const slips = detectSlips().filter((s) =>

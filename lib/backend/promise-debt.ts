@@ -1,5 +1,5 @@
 import { listEntities, type BuildingEntity } from "@/lib/backend/entities";
-import { calendarUrgency } from "@/lib/backend/calendar";
+import { calendarForEntity } from "@/lib/backend/calendar";
 import { detectSlips } from "@/lib/backend/capital-slip";
 import { cite, claim } from "@/lib/backend/evidence";
 
@@ -78,7 +78,7 @@ export function allocatePromiseDebt(topN = 25) {
   const candidates = clusterEntities()
     .map((c) => {
       const cal = Math.max(
-        ...c.members.map((m) => calendarUrgency(m.id).score),
+        ...c.members.map((m) => calendarForEntity(m).score),
         0,
       );
       const li = (c.lowIncomePct ?? 40) / 100;

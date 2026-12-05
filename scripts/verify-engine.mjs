@@ -160,6 +160,38 @@ async function smokeApis() {
       r.json(),
     );
     assert("Fuse: Mel King posterior elevated", fuse.posterior >= 0.5, `posterior=${fuse.posterior}`);
+    const desk = await fetch(`${baseUrl}/api/desk`).then((r) => r.json());
+    assert(
+      "Desk: multiple collapses",
+      (desk.stats?.collapses || 0) >= 5,
+      `collapses=${desk.stats?.collapses}`,
+    );
+    assert(
+      "Desk: grows + meter holds + transitions",
+      (desk.stats?.grows || 0) >= 3 &&
+        (desk.stats?.meterHolds || 0) >= 2 &&
+        (desk.lanes?.transition || []).length >= 3,
+      `grows=${desk.stats?.grows} meters=${desk.stats?.meterHolds} transitions=${desk.lanes?.transition?.length}`,
+    );
+    const collapseTitles = (desk.lanes?.collapse || []).map((c) => c.title).join(" | ");
+    assert(
+      "Desk: collapses beyond Mel King",
+      /Blackstone/i.test(collapseTitles) &&
+        /West Roxbury/i.test(collapseTitles) &&
+        /Allston|Shaw|Batson/i.test(collapseTitles),
+      collapseTitles.slice(0, 160),
+    );
+    const briefs = await fetch(`${baseUrl}/api/briefs`).then((r) => r.json());
+    assert(
+      "Briefs: district desk leads",
+      briefs.briefs?.[0]?.id === "district-desk",
+      briefs.briefs?.[0]?.id,
+    );
+    assert(
+      "Briefs: broad case count",
+      (briefs.briefs || []).length >= 20,
+      `n=${briefs.briefs?.length}`,
+    );
   } catch (e) {
     console.log("skip anti-ranker API smoke (server not reachable)", e?.message || e);
   }

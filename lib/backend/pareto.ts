@@ -1,5 +1,5 @@
 import { getEntity, listEntities, type BuildingEntity } from "@/lib/backend/entities";
-import { calendarUrgency } from "@/lib/backend/calendar";
+import { calendarForEntity } from "@/lib/backend/calendar";
 
 export type Axis = {
   hours: number; // student-hours normalized 0..1
@@ -44,7 +44,7 @@ function workingSet(forceIds: string[] = []): BuildingEntity[] {
   for (const e of byHours.slice(0, 50)) raw.set(e.id, e);
   for (const e of byEquity.slice(0, 40)) raw.set(e.id, e);
   for (const e of all) {
-    if (calendarUrgency(e.id).score >= 0.35) raw.set(e.id, e);
+    if (calendarForEntity(e).score >= 0.35) raw.set(e.id, e);
   }
   for (const id of forceIds) {
     const e = getEntity(id);
@@ -82,7 +82,7 @@ export function paretoFrontier(forceIds: string[] = []): {
 
   const hoursN = norm(entities.map((e) => e.studentHours));
   const equityN = norm(entities.map((e) => e.equityHours));
-  const calN = entities.map((e) => calendarUrgency(e.id).score);
+  const calN = entities.map((e) => calendarForEntity(e).score);
 
   const points: ParetoPoint[] = entities.map((e, i) => ({
     id: e.id,

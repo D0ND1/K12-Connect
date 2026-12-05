@@ -1,16 +1,16 @@
 # K12-Connect
 
-**Connect the promise, the kids, and the meter — before anyone ranks a building.**
+**A district capital desk — promise slips, kids pressure, and honest meters across Boston schools.**
 
-K12-Connect is the Schools product. It blends three ideas that are thin alone and decisive together:
+K12-Connect is not a single-school pin. It runs a **multi-lane desk** over the whole portfolio:
 
-1. **Promise Ledger** — what Boston already assessed, voted, or budgeted vs what still has a name and a year  
-2. **Student-Hours** — enrollment × documented 2016 system severity  
-3. **Bills-as-Sensor** — BERDO / utility signals only after the account map is honest  
+1. **Promise slips** — collapses, grows, vanished/finished, unnamed `$664.65M`
+2. **Kids pressure** — student-hours + neighborhood heat + closure transitions
+3. **Honest meters** — account-map HOLDs before any EUI story
 
-The pin case is **Mel King**: collapsed capital line, 80 students at ~91% low income with a December MSBA window, and a Core SOI that already claims obsolete systems.
+Cases include Blackstone, West Roxbury Education Complex, Shaw/Taylor, Allston Elementary, Ruth Batson, Madison Park, Brighton High, TechBoston meter HOLD, Dec 2 closures — and Mel King as one MSBA-window collapse among them.
 
-This is not a chatbot and not another priority list. The UI is a brief desk. The **backend computes** from `data/schools/schools.sqlite`.
+The UI is the desk. The **backend computes** from `data/schools/schools.sqlite`.
 
 ---
 
@@ -49,7 +49,10 @@ Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA
 | Endpoint | What it does |
 | --- | --- |
 | `GET /api/health` | DB ping + building count |
-| `GET /api/overview` | District snapshot + anti-ranker summary (frontier, audit, debt, fused need) |
+| `GET /api/overview` | District snapshot + anti-ranker summary |
+| `GET /api/desk` | Multi-lane capital desk (frontier · collapse · grow · debt · meter_hold · transition · finished) |
+| `GET /api/desk?lane=` | One lane |
+| `GET /api/neighborhoods` | Neighborhood pressure board |
 | `GET /api/audit` | Counterfactual shortlists under five naive sorts + verdict |
 | `GET /api/pareto` | 3-objective Pareto frontier (`?buildingId=` explains one school) |
 | `GET /api/debt` | Softmax promise-debt attention over the unnamed line |
@@ -74,11 +77,11 @@ Engine code: `lib/backend/*`. Source DB: `data/schools/schools.sqlite`. Warehous
 
 ## Demo (3 minutes)
 
-1. **Why rankers fail** — `/api/audit` shows Mel King outside hours top-10 while the MSBA window is live  
-2. Mel King blend — Pareto + calendar + fused need + promise-debt mass  
-3. Student-hours board / Latin — useful math that still does not lead  
-4. Blackstone — meter + $500k placeholder  
-5. Optional trap: TechBoston / Peacevale multi-account HOLD  
+1. **District desk** — `/api/desk` multi-lane queue (collapses, grows, debt, meters, transitions)  
+2. **Collapse board** — Blackstone, West Roxbury, Shaw/Taylor, Allston, Batson, Mel King  
+3. **Neighborhoods** — Dorchester / Roxbury / East Boston pressure  
+4. **Promise debt** — attention across many schools on the unnamed line  
+5. **Meter HOLDs + closures** — TechBoston / Peacevale; Charlestown / Egleston / EB EEC  
 
 Script: [`DEMO.md`](./DEMO.md).
 
@@ -111,4 +114,4 @@ Optional: regenerate static signals snapshot
 
 ## Closing
 
-> Rankers sort the record. K12-Connect checks the promise, weights the kids, and reads the meter.
+> Rankers sort one list. K12-Connect runs a multi-lane desk across the district.

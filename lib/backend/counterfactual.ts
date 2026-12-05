@@ -1,5 +1,5 @@
 import { listEntities } from "@/lib/backend/entities";
-import { calendarUrgency } from "@/lib/backend/calendar";
+import { calendarForEntity, calendarUrgency } from "@/lib/backend/calendar";
 import { accountMapFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
 
 export type SortKey = "studentHours" | "severity" | "equityHours" | "eui" | "lowIncome";
@@ -66,14 +66,15 @@ export function runCounterfactualAudit(): CounterfactualResult {
   };
 
   const missedByHoursAlone = entities
-    .filter((e) => {
-      const cal = calendarUrgency(e.id).score;
-      return cal >= 0.5 && e.studentHours < 2000;
+    .map((e) => {
+      const cal = calendarForEntity(e).score;
+      return { e, cal };
     })
-    .map((e) => ({
+    .filter(({ e, cal }) => cal >= 0.5 && e.studentHours < 2000)
+    .map(({ e, cal }) => ({
       id: e.id,
       name: e.name,
-      reason: `Calendar urgency ${calendarUrgency(e.id).score} with only ${e.studentHours} student-hours — hours-alone sort buries the live decision window.`,
+      reason: `Calendar urgency ${cal} with only ${e.studentHours} student-hours — hours-alone sort buries the live decision window.`,
     }))
     .slice(0, 8);
 
@@ -92,10 +93,13 @@ export function runCounterfactualAudit(): CounterfactualResult {
   }
 
   const melRankHours = sorts.studentHours.melKingRank;
+  const hoursTopNames = sorts.studentHours.top10.map((t) => t.name).join(", ");
   const verdict =
-    melRankHours != null && melRankHours > 10
-      ? `Student-hours alone ranks Mel King #${melRankHours} — outside a top-10 shortlist — while the MSBA window is live. That is the ranker failure K12-Connect exists to catch.`
-      : `Compare sorts: Mel King hours-rank=${melRankHours}; TechBoston hours-rank=${sorts.studentHours.techBostonRank}.`;
+    `Hours-alone top-10: ${hoursTopNames}. Mel King ranks #${melRankHours ?? "—"}. ` +
+    `EUI sort elevates different buildings (Mel #${sorts.eui.melKingRank ?? "—"}, TechBoston #${sorts.eui.techBostonRank ?? "—"}). ` +
+    `Capital collapses (Blackstone, West Roxbury Complex, Shaw/Taylor, Allston, Batson, Mel King) are calendar/promise problems — not hours leaders. ` +
+    `That is why K12-Connect runs a multi-lane desk instead of one score.`;
+
 
   return {
     method:

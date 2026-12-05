@@ -8,7 +8,7 @@ import {
 import { paretoFrontier } from "@/lib/backend/pareto";
 import { runCounterfactualAudit } from "@/lib/backend/counterfactual";
 import { allocatePromiseDebt } from "@/lib/backend/promise-debt";
-import { fuseBuilding } from "@/lib/backend/fuse";
+import { buildDistrictDesk } from "@/lib/backend/district";
 
 export async function GET() {
   const meta = ensureWarehouse();
@@ -17,19 +17,29 @@ export async function GET() {
     kind: string;
     title: string;
   }[];
+  const desk = buildDistrictDesk();
   const { frontier, method: paretoMethod } = paretoFrontier();
   const audit = runCounterfactualAudit();
   const debt = allocatePromiseDebt(8);
-  const melFuse = fuseBuilding("BPS-097");
   return NextResponse.json({
-    product: productMeta(),
+    product: productMeta(desk),
     warehouse: meta,
     studentHoursTop: studentHoursFromWarehouse(5),
     equityHoursTop: studentHoursFromWarehouse(5, "equity"),
     promiseGaps: slips
       .filter((s) => s.kind === "collapse" || s.kind === "unnamed_absent")
-      .slice(0, 8)
+      .slice(0, 12)
       .map((s) => ({ id: s.id, title: s.title, kind: s.kind })),
+    desk: {
+      stats: desk.stats,
+      queueTop: desk.queue.slice(0, 10).map((q) => ({
+        id: q.id,
+        lane: q.lane,
+        title: q.title,
+        priority: Math.round(q.priority),
+      })),
+      neighborhoods: desk.neighborhoods.slice(0, 6),
+    },
     antiRanker: {
       paretoMethod,
       frontierCount: frontier.length,
@@ -39,9 +49,10 @@ export async function GET() {
         axes: p.axes,
       })),
       auditVerdict: audit.verdict,
-      melKingHoursRank: audit.sorts.studentHours.melKingRank,
-      promiseDebtMelMass: debt.melKingClusterAttentionMass,
-      melFusedNeed: melFuse?.posterior ?? null,
+      promiseDebtTop: debt.allocations.slice(0, 5).map((a) => ({
+        name: a.name,
+        mass: a.attentionMass,
+      })),
     },
   });
 }
