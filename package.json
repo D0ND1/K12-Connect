@@ -6,7 +6,8 @@
     "dev": "next dev -H 0.0.0.0 -p 3847",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3847",
-    "lint": "eslint"
+    "lint": "eslint",
+    "verify": "node --experimental-sqlite scripts/verify-engine.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

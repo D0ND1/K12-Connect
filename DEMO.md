@@ -1,44 +1,38 @@
-# Demo script + judge answers
+# K12-Connect demo + judge answers
 
-## Opening (20 seconds)
+## Opening (20s)
 
-“Most teams will rank buildings. Ranking assumes the record is complete and that one score is enough. BRIEF runs three ledgers on every case — **Promise, Kids, Meter** — and leads with the school where all three fire: Mel King.”
+“Most teams will rank buildings. Ranking assumes the record is complete and one score is enough. **K12-Connect** runs three live ledgers — Promise, Kids, Meter — and leads with Mel King, where all three fire.”
 
-## Spine (about 3 minutes)
+## Spine (~3 min)
 
 | Time | Move | Say |
 | --- | --- | --- |
-| 0:00 | Mel King (Blend lead) | “One school. Promise collapsed to $500k while Core is live. 80 kids, 91% low income, MSBA this month. Meter: SOI already claims obsolete systems — don’t fake a gas chart.” |
-| 0:50 | Student-hours board / Latin | “Kids lens as math: enrollment × 2016 severity. Latin is #1. That doesn’t bury Mel King — it stops you from funding the wrong building when calendars and equity collide.” |
-| 1:30 | Blackstone | “Bills-as-Sensor: high BERDO EUI + $500k renovation still To Be Scheduled. Ask after the account map.” |
-| 2:00 | $664.65M card | “District Promise Ledger. Supports Mel King and Blackstone. Not the whole idea.” |
-| 2:30 | Copy brief | “Ask goes to a named desk — Stanislaus / MSBA / mayor — with sources.” |
-| 2:45 | Optional trap | TechBoston / 9 Peacevale: multi-account gas + planted tickets. Last 15 seconds only. |
+| 0:00 | Mel King | Promise collapsed $20.3M→$500k while Core is live. 80 kids, ~91% low income, MSBA this month. Meter: SOI claims obsolete systems — don’t fake a gas chart. |
+| 0:50 | `/api/student-hours` board | Latin is #1 on enrollment × severity. That doesn’t bury Mel King. |
+| 1:30 | Blackstone | High EUI + $500k placeholder. Ask after account map. |
+| 2:00 | $664.65M | District Promise support. Not the whole product. |
+| 2:30 | Copy brief | Ask goes to Stanislaus / MSBA / mayor with sources. |
+| 2:45 | Optional | TechBoston / Peacevale — live multi-account hold. |
 
-## If you only get 90 seconds
+## 90 seconds
 
 Mel King three lenses → Latin student-hours → stop.
 
 ## Hard questions
 
-**“Isn’t this just the unnamed money idea?”**  
-No. The $664.65M line is one district Promise case. The product is Mel King-style briefs: promise history, kids × severity, meter rules.
+**“Isn’t this just naming the money?”**  
+No. `$664.65M` is one Promise case. The product is Mel King–style briefs computed from capital maps, enrollment×severity, and gated meters.
 
 **“Why not only student-hours?”**  
-Because Mel King loses a pure hours sort to Latin. December MSBA + 91% low income is why Mel King pins the brief.
-
-**“Budgets change.”**  
-We don’t score the cut. We ask for the school name, the year, and the path (Core vs placeholder vs unnamed pool).
+Mel King loses a pure hours sort to Latin. December MSBA + high low-income share is why Mel King pins.
 
 **“Energy proves the boiler.”**  
-Only after account→building. 9 Peacevale has a dozen gas accounts. ARP funds roofs, windows/doors, heat pumps — not boiler swaps.
+Hit `/api/meter?address=Peacevale`. Multiple gas accounts. Hold.
 
-**“Where’s human control?”**  
-Copy a brief. No silent auto-fix. No student PII. Simulated stays labeled Trap.
-
-**“Who decides?”**  
-Mayor files capital. Council votes loans (can cut, cannot insert). School Committee closes schools / votes SOIs. MSBA invites. Stanislaus writes the state packet. PFD spends and owns account maps.
+**“Where’s the backend?”**  
+SQLite + `/api/*` engines. `npm run verify` checks the evidence claims.
 
 ## Closing
 
-“Rankers sort the record. We check the promise, weight the kids, and read the meter.”
+“Rankers sort the record. K12-Connect checks the promise, weights the kids, and reads the meter.”
