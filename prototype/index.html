@@ -3,22 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>K12-Connect · School health</title>
+  <title>School health</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="page">
-    <nav class="top-nav" aria-label="K12-Connect">
-      <a class="nav-brand" href="/prototype/index.html">K12-Connect</a>
-      <div class="nav-links">
-        <a href="/prototype/index.html" aria-current="page">School health</a>
-        <a href="/desk">Capital desk</a>
+    <div class="chrome">
+      <button type="button" class="back-button" id="back-button">
+        <span class="back-arrow" aria-hidden="true">←</span>
+        Back
+      </button>
+      <div class="data-banner" role="region" aria-label="Data source">
+        <label class="data-toggle" for="live-toggle">
+          <input type="checkbox" role="switch" id="live-toggle" aria-describedby="data-status">
+          <span class="switch" aria-hidden="true"></span>
+          <span class="toggle-label">Show real data</span>
+        </label>
+        <p id="data-status" class="data-status" aria-live="polite"></p>
       </div>
-    </nav>
-    <label class="school-picker">
-      <span class="picker-label">School</span>
-      <select id="school-select" aria-label="Choose a Boston public school"></select>
-    </label>
+    </div>
     <section id="hero"></section>
     <section class="repairs" aria-labelledby="repairs-heading">
       <h2 id="repairs-heading">Fixes in progress</h2>
@@ -32,6 +35,9 @@
   </main>
   <dialog id="score-dialog" class="score-dialog" aria-labelledby="score-dialog-title">
     <div id="score-sheet" class="sheet"></div>
+  </dialog>
+  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-dialog-title">
+    <div id="info-sheet" class="sheet"></div>
   </dialog>
   <script src="app.js"></script>
 </body>
