@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureWarehouse } from "@/lib/backend/warehouse";
+import { normalizeBuildingId } from "@/lib/backend/entities";
 import { explainBuilding, districtSignalBoard } from "@/lib/backend/explain";
 
 export async function GET(request: Request) {
@@ -7,9 +8,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const buildingId = searchParams.get("buildingId");
   if (buildingId) {
-    const expl = explainBuilding(buildingId.toUpperCase().startsWith("BPS-")
-      ? buildingId.toUpperCase()
-      : `BPS-${String(Number(buildingId) || buildingId).padStart(3, "0")}`);
+    const expl = explainBuilding(normalizeBuildingId(buildingId));
     if (!expl) {
       return NextResponse.json({ error: "building not found" }, { status: 404 });
     }

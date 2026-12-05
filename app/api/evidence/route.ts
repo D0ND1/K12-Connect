@@ -20,12 +20,17 @@ export async function GET(request: Request) {
   }
 
   // Briefs are computed (not always warehouse-indexed).
+  const needle = id.toLowerCase();
   for (const b of buildBriefs()) {
-    if (b.claimIds?.includes(id)) {
+    const hit = (b.claimIds || []).find(
+      (c) => c === id || c.toLowerCase().startsWith(needle),
+    );
+    if (hit || b.id === id || b.id.toLowerCase().startsWith(needle)) {
       return NextResponse.json({
         found: true,
         kind: "brief",
         refKind: "brief",
+        claimId: hit || b.id,
         briefId: b.id,
         brief: b,
       });

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { mapAccounts } from "@/lib/backend/account-map";
-import { listEntities, medianEui } from "@/lib/backend/entities";
+import { getEntity, listEntities, medianEui, normalizeBuildingId } from "@/lib/backend/entities";
 import {
   ensureWarehouse,
   accountMapFromWarehouse,
@@ -17,8 +17,8 @@ export async function GET(request: Request) {
   const board = searchParams.get("board");
 
   if (buildingId) {
-    const id = buildingId.toUpperCase();
-    const building = listEntities().find((b) => b.id === id) ?? null;
+    const id = normalizeBuildingId(buildingId);
+    const building = getEntity(id);
     const map = accountMapFromWarehouse(id);
     const fragment =
       building?.street.fragment ||

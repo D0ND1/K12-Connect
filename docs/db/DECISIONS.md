@@ -22,7 +22,7 @@
 | Invariant | Where enforced today |
 | --- | --- |
 | Source ledgers are immutable during API serving | `getSource()` opens `readOnly: true` |
-| Warehouse is rebuildable from source | `materializeWarehouse()` / `GET|POST /api/rebuild`; cold start via `ensureWarehouse()` |
+| Warehouse is rebuildable from source | `materializeWarehouse()` / `POST /api/rebuild` (GET is meta-only); cold start via `ensureWarehouse()` |
 | Every building has an account map row | Full-roster insert; FK `k12_account_maps.building_id → k12_buildings(id)` |
 | Account maps never auto-merge | `autoMergeAllowed: false` in account-map engine |
 | Claims carry evidence ids | `lib/backend/evidence.ts` sha1 claim/evidence ids |
@@ -49,7 +49,7 @@
 | Endpoint | Change |
 | --- | --- |
 | `GET /api/health` | Adds `integrity` (WarehouseIntegrity), `schemaVersion`, `sourceForeignKeys`, `warehouseForeignKeys`. `ok` is now false when integrity fails. Prior fields kept. |
-| `GET/POST /api/rebuild` | Meta includes `buildDurationMs`, `accountMapCount`, `energyAccountCount`, `schemaVersion`, signal row counts (v3). |
+| `POST /api/rebuild` | Rematerialize; meta includes `buildDurationMs`, counts, `schemaVersion` v4. GET returns current meta only. |
 | `GET /api/explain?buildingId=` | Decision-grade explanation: leave-one-out fusion attribution + Theil–Sen trends + ask/who/window. |
 | `GET /api/signals` | District signal board; `?buildingId=` one campus; `?msba=1` Boston MSBA list. |
 | `GET /api/msba` | Derived MSBA Boston portfolio + BPS fuzzy links. |
@@ -83,7 +83,7 @@
 - **Decision:** Materialize `k12_account_maps` for **all** buildings (not spotlight-only). Add `k12_energy_accounts` (one-pass aggregate of monthly BPS energy). Desk meter holds and `/api/meter?board=multi` read the warehouse.
 - **Options:** (a) spotlight 15–20 maps + live fallback, (b) full roster via N LIKE scans, (c) full roster via one aggregate pass then in-memory match.
 - **Why:** (c) removes the 19/141 skew that biased meter lanes, keeps rebuild ~1–2s, and makes multi-account board O(maps) not O(energy×buildings).
-- **Rollback:** Set `WAREHOUSE_SCHEMA_VERSION` aside and restore spotlight loop; or `GET /api/rebuild` after revert. Warehouse is disposable.
+- **Rollback:** Set `WAREHOUSE_SCHEMA_VERSION` aside and restore spotlight loop; or `POST /api/rebuild` after revert. Warehouse is disposable.
 
 ### 2026-12-05 — Warehouse schema versioning without a migration runner
 

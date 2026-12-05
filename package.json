@@ -10,7 +10,7 @@
     "verify": "node --experimental-sqlite scripts/verify-engine.mjs && node --experimental-sqlite scripts/verify-warehouse.mjs && node --experimental-sqlite scripts/verify-evidence.mjs && node --experimental-sqlite scripts/verify-api-matrix.mjs",
     "verify:sql": "node --experimental-sqlite scripts/verify-engine.mjs",
     "verify:warehouse": "node --experimental-sqlite scripts/verify-warehouse.mjs",
-    "rebuild": "curl -sS http://127.0.0.1:3847/api/rebuild",
+    "rebuild": "curl -sS -X POST http://127.0.0.1:3847/api/rebuild",
     "verify:evidence": "node --experimental-sqlite scripts/verify-evidence.mjs",
     "verify:api": "node --experimental-sqlite scripts/verify-api-matrix.mjs"
   },

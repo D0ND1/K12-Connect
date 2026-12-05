@@ -160,10 +160,28 @@ function buildAliases(id: string, name: string, historical: string): string[] {
   return [...base];
 }
 
+/** Normalize any BPS id shape: `97`, `BPS-97`, `bps-097` → `BPS-097`. */
+export function normalizeBuildingId(id: string): string {
+  const raw = String(id || "").trim();
+  if (!raw) return raw;
+  const upper = raw.toUpperCase();
+  if (upper.startsWith("BPS-")) {
+    const rest = upper.slice(4);
+    const n = Number(rest);
+    if (Number.isFinite(n) && String(n) === String(parseInt(rest, 10))) {
+      return `BPS-${String(n).padStart(3, "0")}`;
+    }
+    return `BPS-${rest}`;
+  }
+  const n = Number(raw);
+  if (Number.isFinite(n) && String(n) === String(parseInt(raw, 10))) {
+    return `BPS-${String(n).padStart(3, "0")}`;
+  }
+  return upper.startsWith("BPS") ? upper : `BPS-${upper}`;
+}
+
 export function getEntity(id: string): BuildingEntity | null {
-  const want = id.toUpperCase().startsWith("BPS-")
-    ? id.toUpperCase()
-    : `BPS-${String(Number(id) || id).padStart(3, "0")}`;
+  const want = normalizeBuildingId(id);
   return listEntities().find((e) => e.id === want) ?? null;
 }
 

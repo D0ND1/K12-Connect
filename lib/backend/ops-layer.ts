@@ -1,5 +1,5 @@
 import { getSource, getWarehouse, num } from "@/lib/backend/db";
-import { listEntities } from "@/lib/backend/entities";
+import { listEntities, normalizeBuildingId } from "@/lib/backend/entities";
 import { detectSlips } from "@/lib/backend/capital-slip";
 import {
   enrollmentTrendForBuilding,
@@ -317,9 +317,10 @@ export function materializeOpsLayers(): {
 
 export function pulseFromWarehouse(buildingId: string): BuildingPulse | null {
   const wh = getWarehouse();
+  const id = normalizeBuildingId(buildingId);
   const row = wh
     .prepare(`SELECT payload_json as j FROM k12_building_pulse WHERE building_id=?`)
-    .get(buildingId) as { j: string } | undefined;
+    .get(id) as { j: string } | undefined;
   if (!row?.j) return null;
   return JSON.parse(row.j) as BuildingPulse;
 }
@@ -357,12 +358,14 @@ export function neighborhoodsFromWarehouse() {
 
 export function lookupClaim(claimId: string) {
   const wh = getWarehouse();
-  const row = wh
+  const id = String(claimId || "").trim();
+  if (!id) return null;
+  let row = wh
     .prepare(
       `SELECT claim_id as claimId, kind, building_id as buildingId, ref_kind as refKind, payload_json as payload
        FROM k12_claims WHERE claim_id = ?`,
     )
-    .get(claimId) as
+    .get(id) as
     | {
         claimId: string;
         kind: string;
@@ -371,6 +374,26 @@ export function lookupClaim(claimId: string) {
         payload: string;
       }
     | undefined;
+  // Prefix lookup when callers pass a short sha1 head (prefer claim kinds over evidence).
+  if (!row && id.length >= 8 && id.length < 40) {
+    row = wh
+      .prepare(
+        `SELECT claim_id as claimId, kind, building_id as buildingId, ref_kind as refKind, payload_json as payload
+         FROM k12_claims
+         WHERE claim_id LIKE ? AND ref_kind NOT LIKE '%evidence%'
+         ORDER BY length(claim_id) ASC
+         LIMIT 1`,
+      )
+      .get(`${id}%`) as typeof row;
+    if (!row) {
+      row = wh
+        .prepare(
+          `SELECT claim_id as claimId, kind, building_id as buildingId, ref_kind as refKind, payload_json as payload
+           FROM k12_claims WHERE claim_id LIKE ? LIMIT 1`,
+        )
+        .get(`${id}%`) as typeof row;
+    }
+  }
   if (!row) return null;
   return {
     found: true as const,

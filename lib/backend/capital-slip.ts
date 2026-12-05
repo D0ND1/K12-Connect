@@ -285,12 +285,57 @@ export function detectSlips(): CapitalSlip[] {
 export function searchCapital(needle: string): CapitalProject[] {
   const years = loadCapitalUniverse();
   const out: CapitalProject[] = [];
-  const q = needle.toLowerCase();
+  const q = needle.toLowerCase().trim();
+  if (!q) return out;
   for (const list of Object.values(years)) {
     for (const p of list) {
       if (p.title.toLowerCase().includes(q)) out.push(p);
     }
   }
+  return out.sort((a, b) => a.year.localeCompare(b.year));
+}
+
+/**
+ * Smart capital search for a building: try distinctive name tokens first,
+ * then fall back to shorter needles. Avoids "Blackstone Elementary" zero-hits
+ * when the map title is just "Blackstone…".
+ */
+export function searchCapitalForBuilding(entity: {
+  name: string;
+  historicalName?: string;
+}): CapitalProject[] {
+  const stop = new Set([
+    "school",
+    "elementary",
+    "high",
+    "middle",
+    "academy",
+    "preparatory",
+    "the",
+    "of",
+    "and",
+  ]);
+  const tokens = `${entity.name} ${entity.historicalName || ""}`
+    .split(/\s+/)
+    .map((t) => t.replace(/[^a-zA-Z0-9'-]/g, ""))
+    .filter((t) => t.length > 2 && !stop.has(t.toLowerCase()));
+  const tried = new Set<string>();
+  const out: CapitalProject[] = [];
+  const seen = new Set<string>();
+  const tryNeedle = (needle: string) => {
+    const key = needle.toLowerCase();
+    if (!key || tried.has(key)) return;
+    tried.add(key);
+    for (const p of searchCapital(needle)) {
+      const id = `${p.year}:${p.title}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      out.push(p);
+    }
+  };
+  // Longest distinctive tokens first (e.g. Blackstone, Melvin, King)
+  for (const t of [...tokens].sort((a, b) => b.length - a.length)) tryNeedle(t);
+  if (tokens[0]) tryNeedle(tokens[0]);
   return out.sort((a, b) => a.year.localeCompare(b.year));
 }
 

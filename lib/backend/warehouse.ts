@@ -6,7 +6,13 @@ import {
   sourcePath,
   warehousePath,
 } from "@/lib/backend/db";
-import { invalidateEntities, listEntities, medianEui, districtStudents } from "@/lib/backend/entities";
+import {
+  invalidateEntities,
+  listEntities,
+  medianEui,
+  districtStudents,
+  normalizeBuildingId,
+} from "@/lib/backend/entities";
 import { detectSlips, educationMapDeduped } from "@/lib/backend/capital-slip";
 import {
   loadEnergyAccountAggregate,
@@ -352,7 +358,29 @@ function schemaVersionOk(meta: WarehouseMeta): boolean {
        )`,
     )
     .all() as { name: string }[];
-  return tables.length === 12;
+  if (tables.length !== 12) return false;
+  // Refuse stale meta after a partial ops-layer failure (empty pulse/claims).
+  try {
+    const buildings = Number(
+      (wh.prepare(`SELECT COUNT(*) as c FROM k12_buildings`).get() as { c: number })?.c || 0,
+    );
+    const maps = Number(
+      (wh.prepare(`SELECT COUNT(*) as c FROM k12_account_maps`).get() as { c: number })?.c || 0,
+    );
+    const pulse = Number(
+      (wh.prepare(`SELECT COUNT(*) as c FROM k12_building_pulse`).get() as { c: number })?.c || 0,
+    );
+    const yearly = Number(
+      (wh.prepare(`SELECT COUNT(*) as c FROM k12_energy_yearly`).get() as { c: number })?.c || 0,
+    );
+    if (buildings < 100) return false;
+    if (maps !== buildings) return false;
+    if (pulse !== buildings) return false;
+    if (yearly < 1000) return false;
+  } catch {
+    return false;
+  }
+  return true;
 }
 
 export function ensureWarehouse(): WarehouseMeta {
@@ -400,13 +428,14 @@ export function slipsFromWarehouse() {
 
 export function accountMapFromWarehouse(buildingId: string): AccountMapResult {
   ensureWarehouse();
+  const id = normalizeBuildingId(buildingId);
   const wh = getWarehouse();
   const row = wh
     .prepare(`SELECT payload_json as j FROM k12_account_maps WHERE building_id=?`)
-    .get(buildingId) as { j: string } | undefined;
+    .get(id) as { j: string } | undefined;
   if (row?.j) return JSON.parse(row.j) as AccountMapResult;
   // Should not happen after full materialize — live fallback for safety.
-  return mapAccountsForBuilding(buildingId);
+  return mapAccountsForBuilding(id);
 }
 
 /** Multi-account / shared-meter board from warehouse — O(maps), not O(energy×buildings). */
@@ -544,6 +573,18 @@ export function warehouseIntegrity(): WarehouseIntegrity {
     )
     .get() as { c: number };
   if (Number(signalTables?.c) < 8) issues.push("ops/signal tables missing (schema v4)");
+  const pulse = Number(
+    (wh.prepare(`SELECT COUNT(*) as c FROM k12_building_pulse`).get() as { c: number })?.c || 0,
+  );
+  const yearly = Number(
+    (wh.prepare(`SELECT COUNT(*) as c FROM k12_energy_yearly`).get() as { c: number })?.c || 0,
+  );
+  const claims = Number(
+    (wh.prepare(`SELECT COUNT(*) as c FROM k12_claims`).get() as { c: number })?.c || 0,
+  );
+  if (pulse !== buildings) issues.push(`pulse ${pulse} != buildings ${buildings}`);
+  if (yearly < 1000) issues.push("k12_energy_yearly thin");
+  if (claims < 100) issues.push("k12_claims thin");
 
   return {
     ok: issues.length === 0,

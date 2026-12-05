@@ -7,7 +7,8 @@ Additive changes only unless noted. All JSON. Warehouse cold-starts via `ensureW
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/api/health` | `ok`, `warehouse`, `integrity`, `schemaVersion`, FK pragmas |
-| GET/POST | `/api/rebuild` | Rematerialize warehouse schema **v4**; returns full `meta` |
+| GET | `/api/rebuild` | Read-only warehouse meta + integrity hint (does **not** rebuild) |
+| POST | `/api/rebuild` | Rematerialize warehouse schema **v4**; optional `x-rebuild-token` / `REBUILD_TOKEN` |
 
 ## District desk
 

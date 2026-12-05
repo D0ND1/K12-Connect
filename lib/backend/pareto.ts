@@ -1,4 +1,9 @@
-import { getEntity, listEntities, type BuildingEntity } from "@/lib/backend/entities";
+import {
+  getEntity,
+  listEntities,
+  normalizeBuildingId,
+  type BuildingEntity,
+} from "@/lib/backend/entities";
 import { calendarForEntity } from "@/lib/backend/calendar";
 
 export type Axis = {
@@ -127,8 +132,9 @@ export function paretoFrontier(forceIds: string[] = []): {
 }
 
 export function explainPareto(id: string) {
-  const { points, frontier, method, workingSetSize } = paretoFrontier([id]);
-  const me = points.find((p) => p.id === id);
+  const nid = normalizeBuildingId(id);
+  const { points, frontier, method, workingSetSize } = paretoFrontier([nid]);
+  const me = points.find((p) => p.id === nid);
   if (!me) return null;
   return {
     method,

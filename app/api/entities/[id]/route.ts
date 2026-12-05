@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getEntity } from "@/lib/backend/entities";
-import { searchCapital } from "@/lib/backend/capital-slip";
+import { getEntity, normalizeBuildingId } from "@/lib/backend/entities";
+import { searchCapitalForBuilding } from "@/lib/backend/capital-slip";
 import { accountMapFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
 import { buildingSignals } from "@/lib/backend/signals";
 import { explainBuilding } from "@/lib/backend/explain";
@@ -12,13 +12,11 @@ export async function GET(
 ) {
   ensureWarehouse();
   const { id } = await context.params;
-  const entity = getEntity(id);
+  const entity = getEntity(normalizeBuildingId(id));
   if (!entity) {
     return NextResponse.json({ error: "Entity not found" }, { status: 404 });
   }
-  const capital = searchCapital(
-    entity.name.split(/\s+/).slice(0, 2).join(" ") || entity.historicalName,
-  );
+  const capital = searchCapitalForBuilding(entity);
   const meter = accountMapFromWarehouse(entity.id);
   const signals = buildingSignals(entity.id);
   const explain = explainBuilding(entity.id);

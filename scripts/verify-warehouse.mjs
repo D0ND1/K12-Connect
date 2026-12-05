@@ -22,7 +22,7 @@ function assert(name, cond, detail) {
 let rebuilt = false;
 let firstMeta = null;
 try {
-  const res = await fetch(`${baseUrl}/api/rebuild`);
+  const res = await fetch(`${baseUrl}/api/rebuild`, { method: "POST" });
   const body = await res.json();
   firstMeta = body?.meta || null;
   rebuilt = res.ok && body?.ok === true;
@@ -196,7 +196,7 @@ assert(
   );
 
   // Idempotent rebuild: counts stable
-  const again = await fetch(`${baseUrl}/api/rebuild`).then((r) => r.json());
+  const again = await fetch(`${baseUrl}/api/rebuild`, { method: "POST" }).then((r) => r.json());
   assert(
     "Rebuild idempotent counts",
     again?.meta?.buildingCount === firstMeta?.buildingCount &&

@@ -1,7 +1,7 @@
-import { getEntity } from "@/lib/backend/entities";
+import { getEntity, medianEui, normalizeBuildingId } from "@/lib/backend/entities";
 import { calendarForEntity } from "@/lib/backend/calendar";
 import { accountMapFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
-import { detectSlips, searchCapital } from "@/lib/backend/capital-slip";
+import { detectSlips, searchCapitalForBuilding } from "@/lib/backend/capital-slip";
 import { cite, claim } from "@/lib/backend/evidence";
 
 /**
@@ -14,18 +14,20 @@ import { cite, claim } from "@/lib/backend/evidence";
  */
 export function fuseBuilding(buildingId: string) {
   ensureWarehouse();
-  const e = getEntity(buildingId);
+  const id = normalizeBuildingId(buildingId);
+  const e = getEntity(id);
   if (!e) return null;
 
   const cal = calendarForEntity(e);
-  const meter = accountMapFromWarehouse(buildingId);
-  const capital = searchCapital(e.name.split(/\s+/).slice(0, 2).join(" "));
+  const meter = accountMapFromWarehouse(id);
+  const capital = searchCapitalForBuilding(e);
   const slips = detectSlips().filter((s) =>
     s.matchedTitles.some((t) =>
       tokenizeOverlap(t, `${e.name} ${e.historicalName}`),
     ),
   );
 
+  const districtMedian = medianEui();
   const kidsSignal = Math.min(1, e.studentHours / 9528); // vs Latin max
   const equitySignal = Math.min(1, e.equityHours / Math.max(e.studentHours, 1));
   const promiseSignal = slips.some((s) => s.kind === "collapse")
@@ -35,7 +37,7 @@ export function fuseBuilding(buildingId: string) {
       : 0.2;
   const meterSignal =
     e.siteEui2023 != null
-      ? Math.min(1, (e.siteEui2023 / 72.5 - 1) / 1.5)
+      ? Math.min(1, (e.siteEui2023 / districtMedian - 1) / 1.5)
       : 0.3;
   const calendarSignal = cal.score;
 
@@ -104,7 +106,7 @@ export function fuseBuilding(buildingId: string) {
         sourceClass: "computed",
         rule: "posterior = Σ signal_i × reliability_i / Σ reliability_i; meter reliability = account-map confidence",
         excerpt: `${e.name} fused need=${(posterior * 100).toFixed(1)}%`,
-        key: buildingId,
+        key: id,
       }),
     ],
     {
@@ -115,7 +117,7 @@ export function fuseBuilding(buildingId: string) {
   );
 
   return {
-    buildingId,
+    buildingId: id,
     name: e.name,
     method:
       "Reliability-weighted evidence fusion (Bayesian-lite). Low-trust meter channels cannot dominate.",

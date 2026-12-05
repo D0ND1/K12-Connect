@@ -70,7 +70,7 @@ Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA
 | `GET /api/entities` | Entity hub (`?q=mckinley` alias search) |
 | `GET /api/entities/:id` | One entity + capital + scored meter |
 | `GET /api/evidence?claimId=` | Resolve a claim / evidence id |
-| `GET/POST /api/rebuild` | Rematerialize warehouse |
+| `POST /api/rebuild` | Rematerialize warehouse (GET returns meta only) |
 | `GET /api/explain?buildingId=` | Decision-grade explanation (attribution + trends + ask) |
 | `GET /api/signals` | District signal board (`?buildingId=`, `?msba=1`) |
 | `GET /api/msba` | Boston MSBA portfolio linked to BPS buildings |
