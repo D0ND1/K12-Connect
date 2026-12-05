@@ -320,6 +320,13 @@ export function Desk() {
                 >
                   School health UX
                 </a>
+                {" · "}
+                <a
+                  href="/prototype/integrity.html"
+                  className="font-medium text-[#1f4d45] underline decoration-[#1f4d45]/30 underline-offset-2 hover:decoration-[#1f4d45]"
+                >
+                  Data integrity
+                </a>
               </p>
             </div>
           </div>
