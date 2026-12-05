@@ -5,13 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 type LensState = "gap" | "check" | "holds";
-
 type Lens = { state: LensState; title: string; body: string };
 
 type Brief = {
   id: string;
-  kind: "building" | "district" | "trap";
+  kind: "building" | "district" | "trap" | "lane";
   pin?: boolean;
+  lane?: string;
   title: string;
   kicker: string;
   summary: string;
@@ -29,15 +29,43 @@ type Brief = {
   computedFrom: string[];
 };
 
-type BoardRow = {
-  id: string;
-  name: string;
-  students: number;
-  studentHours: number;
-  severity: number;
-  air: string | null;
-  boilers: string | null;
-  lowIncomePct: number | null;
+type Board = {
+  neighborhoods: {
+    neighborhood: string;
+    students: number;
+    pressure: number;
+    collapses: number;
+    studentHours: number;
+  }[];
+  collapses: {
+    id: string;
+    title: string;
+    deltaPct: number | null;
+    students: number;
+    neighborhood: string | null;
+  }[];
+  grows: {
+    id: string;
+    title: string;
+    moneyTo: number | null;
+    neighborhood: string | null;
+  }[];
+  queueTop: {
+    id: string;
+    lane: string;
+    title: string;
+    priority: number;
+    students: number;
+  }[];
+  hoursBoard: {
+    id: string;
+    name: string;
+    students: number;
+    studentHours: number;
+    severity: number;
+    neighborhood: string | null;
+    lowIncomePct: number | null;
+  }[];
 };
 
 type Payload = {
@@ -47,22 +75,35 @@ type Payload = {
     close: string;
     builtOn: string;
     warehouseVersion?: string;
-    architecture?: Record<string, string>;
     district: {
       students: number;
+      buildings?: number;
+      collapses?: number;
+      grows?: number;
+      meterHolds?: number;
+      frontierSize?: number;
       unnamedTotal: number;
       unnamedTitle: string;
       eventMapPresent: boolean;
       eventMapEducationDeduped: number;
       medianEui: number;
+      topNeighborhoods?: { name: string; students: number; pressure: number }[];
     };
   };
   briefs: Brief[];
-  board: BoardRow[];
+  board: Board;
 };
 
-type FilterId = "all" | "building" | "district" | "trap";
-type SortId = "pin" | "hours" | "students" | "income";
+type FilterId =
+  | "all"
+  | "building"
+  | "district"
+  | "trap"
+  | "collapse"
+  | "grow"
+  | "debt"
+  | "meter_hold"
+  | "transition";
 
 function money(n: number): string {
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
@@ -94,18 +135,25 @@ function lensWord(state: LensState) {
 function kindTone(kind: Brief["kind"]) {
   if (kind === "trap") return "bg-[#3f3a36] text-[#f6f1ea]";
   if (kind === "district") return "bg-[#1f4d45] text-[#f3faf7]";
+  if (kind === "lane") return "bg-[#3d4a5c] text-[#eef3f8]";
   return "bg-[#8c3b24] text-[#f8f1e8]";
 }
 
 function kindLabel(kind: Brief["kind"]) {
-  if (kind === "trap") return "Trap";
+  if (kind === "trap") return "Meter hold";
   if (kind === "district") return "District";
+  if (kind === "lane") return "Lane";
   return "Building";
+}
+
+function laneLabel(lane?: string) {
+  if (!lane) return null;
+  return lane.replace(/_/g, " ");
 }
 
 function briefText(product: Payload["product"], item: Brief) {
   return [
-    `${product.name} — three-lens case memo`,
+    `${product.name} — capital desk memo`,
     `Checked: ${product.builtOn}`,
     "",
     item.title,
@@ -152,7 +200,6 @@ export function Desk() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterId>("all");
-  const [sort, setSort] = useState<SortId>("pin");
   const [selectedId, setSelectedId] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
@@ -166,7 +213,12 @@ export function Desk() {
         const json = (await res.json()) as Payload;
         if (cancelled) return;
         setData(json);
-        setSelectedId(json.briefs.find((b) => b.pin)?.id || json.briefs[0]?.id || "");
+        setSelectedId(
+          json.briefs.find((b) => b.id === "district-desk")?.id ||
+            json.briefs.find((b) => b.pin)?.id ||
+            json.briefs[0]?.id ||
+            "",
+        );
         setError(null);
       } catch (e) {
         if (!cancelled) {
@@ -183,23 +235,20 @@ export function Desk() {
 
   const visible = useMemo(() => {
     if (!data) return [];
-    let list = data.briefs.filter((b) => filter === "all" || b.kind === filter);
-    list = [...list].sort((a, b) => {
-      if (sort === "pin") {
-        if (Boolean(a.pin) !== Boolean(b.pin)) return a.pin ? -1 : 1;
-        const order = { building: 0, district: 1, trap: 2 } as const;
-        if (a.kind !== b.kind) return order[a.kind] - order[b.kind];
-        return b.studentHours - a.studentHours;
+    return data.briefs.filter((b) => {
+      if (filter === "all") return true;
+      if (filter === "collapse" || filter === "grow" || filter === "debt" || filter === "meter_hold" || filter === "transition") {
+        return b.lane === filter || b.id.startsWith(`${filter}-`);
       }
-      if (sort === "hours") return b.studentHours - a.studentHours;
-      if (sort === "students") return b.students - a.students;
-      return (b.lowIncomePct ?? -1) - (a.lowIncomePct ?? -1);
+      return b.kind === filter;
     });
-    return list;
-  }, [data, filter, sort]);
+  }, [data, filter]);
 
   const selected =
-    visible.find((c) => c.id === selectedId) ?? visible[0] ?? null;
+    visible.find((c) => c.id === selectedId) ??
+    data?.briefs.find((c) => c.id === selectedId) ??
+    visible[0] ??
+    null;
 
   async function copyBrief() {
     if (!data || !selected) return;
@@ -216,7 +265,7 @@ export function Desk() {
     return (
       <div className="flex min-h-full items-center justify-center bg-[#f7f1e6] text-[#4a3f32]">
         <p className="font-[family-name:var(--font-fraunces)] text-2xl">
-          Connecting Boston school ledgers…
+          Loading district capital desk…
         </p>
       </div>
     );
@@ -235,6 +284,7 @@ export function Desk() {
   }
 
   const { product, board } = data;
+  const d = product.district;
 
   return (
     <div className="relative min-h-full overflow-hidden bg-[radial-gradient(120%_80%_at_10%_-10%,#f3e6d4_0%,transparent_55%),radial-gradient(90%_70%_at_100%_0%,#d9e4dc_0%,transparent_45%),linear-gradient(180deg,#f7f1e6_0%,#efe6d6_40%,#e7ecdf_100%)] text-[#2a2218]">
@@ -259,32 +309,45 @@ export function Desk() {
               </p>
             </div>
             <div className="text-right text-sm text-[#5a4d3e]">
-              <p className="font-medium">Entity hub · slip detector · account map</p>
+              <p className="font-medium">District desk · multi-lane queue</p>
               <p className="font-mono text-xs tracking-wide">
                 warehouse {product.warehouseVersion || "—"} · {product.builtOn}
+              </p>
+              <p className="mt-2">
+                <a
+                  href="/prototype/index.html"
+                  className="font-medium text-[#1f4d45] underline decoration-[#1f4d45]/30 underline-offset-2 hover:decoration-[#1f4d45]"
+                >
+                  School health UX
+                </a>
               </p>
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Stat
-              label="Promise"
-              value={money(product.district.unnamedTotal)}
+              label="Unnamed promise"
+              value={money(d.unnamedTotal)}
               detail={
-                product.district.eventMapPresent
-                  ? "unnamed facilities line still on the event map"
-                  : "unnamed facilities line missing from the event map"
+                d.eventMapPresent
+                  ? "still on event map"
+                  : "missing from event map — must name schools"
               }
             />
             <Stat
-              label="Kids"
-              value={num(product.district.students)}
-              detail="BPS students 2026 · weight × severity = student-hours"
+              label="Collapse signals"
+              value={String(d.collapses ?? "—")}
+              detail={`${d.grows ?? "—"} grows · ${d.frontierSize ?? "—"} on Pareto frontier`}
             />
             <Stat
-              label="Meter"
-              value={`${product.district.medianEui}`}
-              detail="median school site EUI 2023 · flag, don’t invent"
+              label="Kids on roster"
+              value={num(d.students)}
+              detail={`${d.buildings ?? "—"} buildings · pressure by neighborhood`}
+            />
+            <Stat
+              label="Meter HOLDs"
+              value={String(d.meterHolds ?? "—")}
+              detail={`median EUI ${d.medianEui} · map before you chart`}
             />
           </div>
         </div>
@@ -295,10 +358,14 @@ export function Desk() {
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ["all", "Full brief"],
-                ["building", "Buildings"],
+                ["all", "Full desk"],
+                ["collapse", "Collapses"],
+                ["grow", "Grows"],
+                ["debt", "Promise debt"],
+                ["meter_hold", "Meter HOLDs"],
+                ["transition", "Transitions"],
                 ["district", "District"],
-                ["trap", "Trap (demo only)"],
+                ["building", "Buildings"],
               ] as const
             ).map(([id, label]) => (
               <Button
@@ -310,29 +377,6 @@ export function Desk() {
               >
                 {label}
               </Button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ["pin", "By blend"],
-                ["hours", "By student-hours"],
-                ["students", "By enrollment"],
-                ["income", "By low-income %"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSort(id)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  sort === id
-                    ? "bg-[#2a2218] text-[#f7f1e6]"
-                    : "bg-[#2a2218]/6 text-[#4a3f32] hover:bg-[#2a2218]/10"
-                }`}
-              >
-                {label}
-              </button>
             ))}
           </div>
 
@@ -356,9 +400,14 @@ export function Desk() {
                           <Badge className={`${kindTone(item.kind)} border-0`}>
                             {kindLabel(item.kind)}
                           </Badge>
+                          {item.lane ? (
+                            <Badge className="border-0 bg-[#2a2218]/10 text-[#2a2218]">
+                              {laneLabel(item.lane)}
+                            </Badge>
+                          ) : null}
                           {item.pin ? (
                             <Badge className="border-0 bg-[#1f4d45] text-[#f3faf7]">
-                              Blend lead
+                              Desk pin
                             </Badge>
                           ) : null}
                         </div>
@@ -385,30 +434,73 @@ export function Desk() {
             })}
           </ul>
 
-          <div className="rounded-lg border border-[#2a2218]/12 bg-[#fffdf8]/80 p-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
-              Student-hours board · live API
-            </p>
-            <p className="mt-1 text-sm text-[#4a3f32]">
-              Enrollment × 2016 system severity from{" "}
-              <code className="font-mono text-xs">/api/student-hours</code>. Latin
-              leads the math; Mel King still pins the brief.
-            </p>
-            <ol className="mt-3 space-y-1.5">
-              {board.slice(0, 6).map((row, i) => (
-                <li
-                  key={row.id}
-                  className="flex items-baseline justify-between gap-3 border-b border-[#2a2218]/8 py-1.5 text-sm last:border-0"
-                >
-                  <span className="text-[#5a4d3e]">
-                    <span className="font-mono text-xs">{i + 1}.</span> {row.name}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs text-[#2a2218]">
-                    {num(row.studentHours)}
-                  </span>
-                </li>
-              ))}
-            </ol>
+          <div className="grid gap-3">
+            <SidePanel title="Neighborhood pressure">
+              <ol className="space-y-1.5">
+                {board.neighborhoods.slice(0, 6).map((n, i) => (
+                  <li
+                    key={n.neighborhood}
+                    className="flex items-baseline justify-between gap-3 border-b border-[#2a2218]/8 py-1.5 text-sm last:border-0"
+                  >
+                    <span className="text-[#5a4d3e]">
+                      <span className="font-mono text-xs">{i + 1}.</span>{" "}
+                      {n.neighborhood}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs text-[#2a2218]">
+                      {num(n.students)} · p{n.pressure}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </SidePanel>
+
+            <SidePanel title="Collapse board">
+              <ol className="space-y-1.5">
+                {board.collapses.map((c) => (
+                  <li
+                    key={c.id}
+                    className="flex items-baseline justify-between gap-3 border-b border-[#2a2218]/8 py-1.5 text-sm last:border-0"
+                  >
+                    <button
+                      type="button"
+                      className="text-left text-[#5a4d3e] hover:text-[#1c1712]"
+                      onClick={() => setSelectedId(c.id)}
+                    >
+                      {c.title}
+                    </button>
+                    <span className="shrink-0 font-mono text-xs text-[#8c3b24]">
+                      {c.deltaPct != null ? `${c.deltaPct}%` : "—"}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </SidePanel>
+
+            <SidePanel title="Queue priority">
+              <ol className="space-y-1.5">
+                {board.queueTop.map((q, i) => (
+                  <li
+                    key={q.id}
+                    className="flex items-baseline justify-between gap-3 border-b border-[#2a2218]/8 py-1.5 text-sm last:border-0"
+                  >
+                    <button
+                      type="button"
+                      className="text-left text-[#5a4d3e] hover:text-[#1c1712]"
+                      onClick={() => setSelectedId(q.id)}
+                    >
+                      <span className="font-mono text-xs">{i + 1}.</span>{" "}
+                      {q.title}
+                      <span className="ml-2 font-mono text-[10px] uppercase tracking-wide text-[#8a5a12]">
+                        {q.lane}
+                      </span>
+                    </button>
+                    <span className="shrink-0 font-mono text-xs text-[#2a2218]">
+                      {q.priority}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </SidePanel>
           </div>
         </section>
 
@@ -420,9 +512,9 @@ export function Desk() {
                   <Badge className={`${kindTone(selected.kind)} border-0`}>
                     {kindLabel(selected.kind)}
                   </Badge>
-                  {selected.pin ? (
-                    <Badge className="border-0 bg-[#1f4d45] text-[#f3faf7]">
-                      Blend lead
+                  {selected.lane ? (
+                    <Badge className="border-0 bg-[#2a2218]/10 text-[#2a2218]">
+                      {laneLabel(selected.lane)}
                     </Badge>
                   ) : null}
                 </div>
@@ -496,7 +588,7 @@ export function Desk() {
               <ul className="mt-3 space-y-2">
                 {selected.sources.map((source) => (
                   <li
-                    key={source.label}
+                    key={`${source.label}-${source.detail}`}
                     className="text-sm leading-relaxed text-[#4a3f32]"
                   >
                     <span className="font-medium text-[#1c1712]">
@@ -549,6 +641,23 @@ function Stat({
         {value}
       </p>
       <p className="mt-1 text-sm leading-snug text-[#5a4d3e]">{detail}</p>
+    </div>
+  );
+}
+
+function SidePanel({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-[#2a2218]/12 bg-[#fffdf8]/80 p-3">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
+        {title}
+      </p>
+      <div className="mt-2">{children}</div>
     </div>
   );
 }

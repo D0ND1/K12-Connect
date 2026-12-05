@@ -841,3 +841,90 @@ button.hero:focus-visible {
     font-size: 1.8rem;
   }
 }
+
+/* K12-Connect live shell — keeps Roland's prototype look */
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 4px 2px;
+}
+
+.nav-brand {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.92rem;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 251, 0.7);
+  border: 1px solid var(--line);
+}
+
+.nav-links a[aria-current="page"] {
+  color: var(--ink);
+  background: #fffdfb;
+  box-shadow: var(--shadow);
+}
+
+.school-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.picker-label {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--muted);
+  padding-left: 4px;
+}
+
+.school-picker select {
+  appearance: none;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fffdfb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235c5146' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") right 16px center / 12px no-repeat;
+  padding: 14px 40px 14px 16px;
+  font: inherit;
+  font-weight: 800;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.loading-banner {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fffdfb;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.error-banner {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #ffe8e0;
+  border: 1px solid rgba(180, 60, 30, 0.2);
+  color: #7a2a12;
+  font-weight: 800;
+}
