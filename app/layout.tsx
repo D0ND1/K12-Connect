@@ -18,9 +18,9 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NAMED · make the money name a school",
+  title: "BRIEF · Promise · Kids · Meter",
   description:
-    "K12-Connect Schools case file: Boston capital plan vs the event map, students still enrolled, who can still answer.",
+    "K12-Connect Schools brief: check the promise, weight the kids, read the meter — before anyone ranks a building.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
