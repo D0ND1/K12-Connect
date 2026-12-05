@@ -1,7 +1,7 @@
 import { getSource, getWarehouse, num } from "@/lib/backend/db";
 import { getEntity, listEntities, type BuildingEntity } from "@/lib/backend/entities";
 import { tokenize } from "@/lib/backend/normalize";
-import { cite, claim, type Claim } from "@/lib/backend/evidence";
+import { citePublic, claim, type Claim } from "@/lib/backend/evidence";
 
 export type EnergyAccountRow = {
   accountNumber: string;
@@ -142,7 +142,9 @@ function scoreAccountMap(
   let warning: string | null = null;
 
   if (gasAccounts === 0 && all.size === 0) {
+    // No match is a data gap, not a shared-meter HOLD.
     confidence = 0.1;
+    tier = "medium";
     warning = "No utility rows matched this address fragment.";
   } else if (gasAccounts > 1 || siteNames.length > 1) {
     confidence = 0.2;
@@ -181,7 +183,7 @@ function scoreAccountMap(
       tier,
     },
     [
-      cite({
+      citePublic({
         sourceClass: "public",
         table: "public_energy_monthly_bps",
         key: addressFragment,

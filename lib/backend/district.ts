@@ -217,10 +217,8 @@ function computeDistrictDesk(): {
   const slips = detectSlips();
   const { frontier } = paretoFrontier();
   const debt = allocatePromiseDebt(20);
-  // Full-roster meter holds from warehouse maps (materialized for all buildings).
-  const meterHolds = meterHoldMapsFromWarehouse(40).filter(
-    (m) => m.utilityAccounts > 1 || m.tier === "low",
-  );
+  // Shared-meter HOLDs only (utility_accounts > 1). Empty matches are gaps, not HOLDs.
+  const meterHolds = meterHoldMapsFromWarehouse(40);
   const lanes: Record<DeskLane, DeskItem[]> = {
     frontier: [],
     collapse: [],

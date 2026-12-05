@@ -31,10 +31,28 @@ export type WarehouseMeta = {
   medianEui: number;
   districtStudents: number;
   educationMapDeduped: number;
+  buildDurationMs: number;
+};
+
+export type WarehouseIntegrity = {
+  ok: boolean;
+  schemaVersion: number;
+  expectedSchemaVersion: number;
+  buildings: number;
+  accountMaps: number;
+  slips: number;
+  energyAccounts: number;
+  mapsMatchBuildings: boolean;
+  orphanMaps: number;
+  multiAccountMaps: number;
+  foreignKeys: number;
+  issues: string[];
 };
 
 let warm = false;
 let metaCache: WarehouseMeta | null = null;
+/** Sync re-entrancy guard — Node is single-threaded but rebuild can nest via ensureWarehouse. */
+let rebuilding = false;
 
 export function isWarm(): boolean {
   return warm;
@@ -45,6 +63,20 @@ export function getMeta(): WarehouseMeta | null {
 }
 
 export function materializeWarehouse(): WarehouseMeta {
+  if (rebuilding) {
+    if (metaCache) return metaCache;
+    throw new Error("warehouse rebuild already in progress");
+  }
+  rebuilding = true;
+  const started = Date.now();
+  try {
+    return materializeWarehouseInner(started);
+  } finally {
+    rebuilding = false;
+  }
+}
+
+function materializeWarehouseInner(started: number): WarehouseMeta {
   invalidateEntities();
   warm = false;
   metaCache = null;
@@ -258,6 +290,7 @@ export function materializeWarehouse(): WarehouseMeta {
     medianEui: medianEui(),
     districtStudents: districtStudents(),
     educationMapDeduped: educationMapDeduped(),
+    buildDurationMs: Date.now() - started,
   };
 
   wh.prepare(
@@ -373,17 +406,20 @@ export function multiAccountBoardFromWarehouse(limit = 20): MultiAccountBoardRow
   });
 }
 
-/** Meter-hold candidates: multi-account or explicit low-tier maps. */
+/**
+ * Meter-hold candidates: shared-meter / multi-account only.
+ * Empty address matches are gaps (tier medium), not HOLDs.
+ */
 export function meterHoldMapsFromWarehouse(limit = 40): MultiAccountBoardRow[] {
   ensureWarehouse();
   const wh = getWarehouse();
   const rows = wh
     .prepare(
-      `SELECT b.id, b.name, b.address, a.payload_json as j, a.utility_accounts, a.tier
+      `SELECT b.id, b.name, b.address, a.payload_json as j
        FROM k12_account_maps a
        JOIN k12_buildings b ON b.id = a.building_id
-       WHERE a.utility_accounts > 1 OR a.tier = 'low'
-       ORDER BY a.utility_accounts DESC, a.confidence ASC
+       WHERE a.utility_accounts > 1
+       ORDER BY a.utility_accounts DESC, a.gas_accounts DESC, a.confidence ASC
        LIMIT ?`,
     )
     .all(limit) as {
@@ -407,4 +443,77 @@ export function meterHoldMapsFromWarehouse(limit = 40): MultiAccountBoardRow[] {
       warning: m.warning,
     };
   });
+}
+
+/** Read-only integrity snapshot for health / ops. */
+export function warehouseIntegrity(): WarehouseIntegrity {
+  ensureWarehouse();
+  const wh = getWarehouse();
+  const buildings = Number(
+    (wh.prepare(`SELECT COUNT(*) as c FROM k12_buildings`).get() as { c: number })?.c || 0,
+  );
+  const accountMaps = Number(
+    (wh.prepare(`SELECT COUNT(*) as c FROM k12_account_maps`).get() as { c: number })?.c || 0,
+  );
+  const slips = Number(
+    (wh.prepare(`SELECT COUNT(*) as c FROM k12_slips`).get() as { c: number })?.c || 0,
+  );
+  const energyAccounts = Number(
+    (wh.prepare(`SELECT COUNT(*) as c FROM k12_energy_accounts`).get() as { c: number })
+      ?.c || 0,
+  );
+  const orphanMaps = Number(
+    (
+      wh
+        .prepare(
+          `SELECT COUNT(*) as c FROM k12_account_maps a
+           LEFT JOIN k12_buildings b ON b.id = a.building_id
+           WHERE b.id IS NULL`,
+        )
+        .get() as { c: number }
+    )?.c || 0,
+  );
+  const multiAccountMaps = Number(
+    (
+      wh
+        .prepare(`SELECT COUNT(*) as c FROM k12_account_maps WHERE utility_accounts > 1`)
+        .get() as { c: number }
+    )?.c || 0,
+  );
+  const foreignKeys = Number(
+    (wh.prepare(`PRAGMA foreign_keys`).get() as { foreign_keys: number })?.foreign_keys || 0,
+  );
+  const schemaRow = wh
+    .prepare(`SELECT value FROM meta WHERE key='schema_version'`)
+    .get() as { value: string } | undefined;
+  const schemaVersion = Number(schemaRow?.value || 0);
+  const mapsMatchBuildings = accountMaps === buildings && buildings > 0;
+  const issues: string[] = [];
+  if (schemaVersion !== WAREHOUSE_SCHEMA_VERSION) {
+    issues.push(
+      `schema_version ${schemaVersion} != expected ${WAREHOUSE_SCHEMA_VERSION}`,
+    );
+  }
+  if (!mapsMatchBuildings) {
+    issues.push(`account_maps ${accountMaps} != buildings ${buildings}`);
+  }
+  if (orphanMaps > 0) issues.push(`${orphanMaps} orphan account map(s)`);
+  if (foreignKeys !== 1) issues.push("foreign_keys pragma is OFF");
+  if (energyAccounts < 1) issues.push("k12_energy_accounts empty");
+  if (slips < 1) issues.push("k12_slips empty");
+
+  return {
+    ok: issues.length === 0,
+    schemaVersion,
+    expectedSchemaVersion: WAREHOUSE_SCHEMA_VERSION,
+    buildings,
+    accountMaps,
+    slips,
+    energyAccounts,
+    mapsMatchBuildings,
+    orphanMaps,
+    multiAccountMaps,
+    foreignKeys,
+    issues,
+  };
 }
