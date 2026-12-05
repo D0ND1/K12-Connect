@@ -42,6 +42,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Derived warehouse (rebuilt via /api/rebuild)
+# Derived warehouse (rebuilt via /api/rebuild or build:warehouse)
 data/schools/k12_warehouse.sqlite
 data/schools/k12_warehouse.sqlite-*
+data/schools/k12_warehouse.seed.sqlite
+data/schools/k12_warehouse.seed.sqlite-*

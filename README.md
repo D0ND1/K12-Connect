@@ -74,6 +74,10 @@ Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA
 | `GET /api/lineage` | Provenance census + warehouse freshness |
 | `GET /api/glossary` | Terms explained plain / desk / technical |
 | `GET /api/explain?buildingId=&audience=` | Multi-audience building explain (omit audience for full pack) |
+
+## Deploy (Vercel)
+
+See **[DEPLOY.md](./DEPLOY.md)**. Short version: Node 22, set `REBUILD_TOKEN`, build uses `npm run build:vercel` (seeds the warehouse into the function bundle, opens it from `/tmp` at runtime).
 | `GET /api/explain?buildingId=` | Decision-grade explanation (attribution + trends + ask) |
 | `GET /api/signals` | District signal board (`?buildingId=`, `?msba=1`) |
 | `GET /api/msba` | Boston MSBA portfolio linked to BPS buildings |

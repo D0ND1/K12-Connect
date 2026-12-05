@@ -12,6 +12,9 @@ import {
   safeErrorBody,
 } from "@/lib/backend/api-guard";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 /**
  * POST rematerializes the warehouse.
  * Requires REBUILD_TOKEN (default-deny when unset) via x-rebuild-token / Bearer.

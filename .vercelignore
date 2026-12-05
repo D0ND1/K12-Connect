@@ -1,0 +1,11 @@
+.git
+.next
+coverage
+node_modules
+# Heavy docs / PDFs not used at runtime (all analytics come from schools.sqlite)
+data/schools/docs
+data/schools/context
+data/schools/rules
+data/schools/statewide
+data/schools/energy_berdo
+*.pdf

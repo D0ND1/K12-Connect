@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSource, getWarehouse } from "@/lib/backend/db";
+import { getSource, getWarehouse, isVercelRuntime } from "@/lib/backend/db";
 import {
   ensureWarehouse,
   getMeta,
@@ -7,6 +7,9 @@ import {
   WAREHOUSE_SCHEMA_VERSION,
 } from "@/lib/backend/warehouse";
 import { safeErrorBody } from "@/lib/backend/api-guard";
+
+export const runtime = "nodejs";
+export const maxDuration = 30;
 
 /**
  * Contract (additive):
@@ -34,6 +37,7 @@ export async function GET() {
       ok: integrity.ok,
       product: "K12-Connect",
       db: "data/schools/schools.sqlite",
+      runtime: isVercelRuntime() ? "vercel" : "local",
       warehouse: getMeta() ?? meta,
       buildings: buildings.n,
       version: meta.version,
