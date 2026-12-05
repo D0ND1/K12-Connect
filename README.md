@@ -1,140 +1,42 @@
 # K12-Connect
 
-**A district capital desk — promise slips, kids pressure, and honest meters across Boston schools.**
+Building health and the capital desk for Boston Public Schools, from one set of records.
 
-K12-Connect is not a single-school pin. It runs a **multi-lane desk** over the whole portfolio:
+**[Open the live site](https://d0nd1.github.io/K12-Connect/)**
 
-1. **Promise slips** — collapses, grows, vanished/finished, unnamed `$664.65M`
-2. **Kids pressure** — student-hours + neighborhood heat + closure transitions
-3. **Honest meters** — account-map HOLDs before any EUI story
+## The two views
 
-Cases include Blackstone, West Roxbury Education Complex, Shaw/Taylor, Allston Elementary, Ruth Batson, Madison Park, Brighton High, TechBoston meter HOLD, Dec 2 closures — and Mel King as one MSBA-window collapse among them.
+**School health.** [d0nd1.github.io/K12-Connect](https://d0nd1.github.io/K12-Connect/)
 
-The UI is the desk. The **backend computes** from `data/schools/schools.sqlite`.
+The 111 schools with students on this year’s roster are on one map. A mark uses the same 1–5 score as the card beneath it: air, student-hours, plant and ventilation, and students affected. Choose a school, or select a mark, for enrollment, the score, and the repairs already in the capital plan.
 
----
+**Capital desk.** [d0nd1.github.io/K12-Connect/desk](https://d0nd1.github.io/K12-Connect/desk/)
 
-## Why this wins
+The district queue. It carries the unnamed facilities line of $664.65 million, collapse and growth signals in the capital plan, neighborhood pressure, and meter holds. Each brief states the ask, who can answer, and the window.
 
-| Criterion | How K12-Connect earns it |
-| --- | --- |
-| Owner impact | Mel King’s December MSBA window, the $664.65M unnamed line, Dec 2 closures — each case ends in an ask a named desk can answer |
-| Real data | Live SQL over PUBLIC/DERIVED tables. Simulated stays labeled Trap |
-| Creativity | Anti-ranker stack: Pareto shortlist, counterfactual audit, promise-debt soft allocation, reliability-weighted fusion |
-| Government adoptability | Copyable brief + claim IDs + explicit who/window. No single black-box score |
+## Records
 
----
+The record covers 141 buildings, each under a stable BPS identifier. A school name is an alias.
 
-## Backend architecture
+Capital titles are matched across fiscal years 2024–2027. An uncertain match is left marked as uncertain.
 
-Built like a facilities **master-data hub** with an anti-ranker decision layer:
+Energy is shown once the account map is confident. A site with several accounts stays on hold.
 
-| Layer | What it does |
-| --- | --- |
-| **Entity hub** | Stable `BPS-*` IDs + aliases (McKinley → Mel King). Names/addresses are aliases, never keys. |
-| **Capital slip detector** | Matches schoolish titles across FY24–27 with token jaccard/containment. Classifies collapse / grow / vanish / status / unnamed. Probabilistic match **never invents a cut**. |
-| **Account map** | DOE-style meter↔asset matching with confidence tiers. Multi-account / shared-site → **HOLD**. `autoMergeAllowed: false` always. |
-| **Decision calendar** | MSBA / FY28 / closure windows as a first-class urgency axis — not a footnote. |
-| **Pareto frontier** | Non-domination on (student-hours ↑, equity-hours ↑, calendar ↑). Frontier = shortlist, **not a rank**. |
-| **Counterfactual audit** | Re-sorts under hours / severity / equity / EUI / income and proves who each naive sort funds — and who it misses. |
-| **Promise-debt** | Softmax attention mass over the unnamed `$664.65M` line. Portfolio debt under uncertainty — **not an appropriation**. |
-| **Evidence fusion** | Reliability-weighted Bayesian-lite posterior. Meter reliability = account-map confidence. Value-of-information flag when mapping would move the fused need. |
-| **Evidence claims** | Every slip/meter/debt/fuse finding gets `claimId` + sourceClass + table + rule (sha1). |
-| **Warehouse** | Schema v4: buildings, slips, energy accounts/maps/yearly, enrollment/EUI series, BuildBPS systems, MSBA links, neighborhood capital, building pulse, claims index. |
-| **Explain** | Leave-one-out fusion attribution + Theil–Sen enrollment/EUI trends + BuildBPS/MSBA context — real PUBLIC/DERIVED only. |
+The shortlist is the frontier of student-hours, equity, and calendar pressure. Alongside it, the desk shows what a sort on any single measure would fund.
 
-Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA-style non-domination), equity+condition capital methods, Bayesian fusion under conflicting evidence, UK DfE estates property model, DOE Energy Data Management Guide, MDM (meaningless keys; never auto-merge).
+School scores use public and derived records. Anything simulated is labeled Trap and kept apart from the score.
 
-## Backend (real)
+The public site is a published snapshot of these ledgers.
 
-| Endpoint | What it does |
-| --- | --- |
-| `GET /api/health` | DB ping + building count |
-| `GET /api/overview` | District snapshot + anti-ranker summary |
-| `GET /api/desk` | Multi-lane capital desk (frontier · collapse · grow · debt · meter_hold · transition · finished) |
-| `GET /api/desk?lane=` | One lane |
-| `GET /api/neighborhoods` | Neighborhood pressure board |
-| `GET /api/audit` | Counterfactual shortlists under five naive sorts + verdict |
-| `GET /api/pareto` | 3-objective Pareto frontier (`?buildingId=` explains one school) |
-| `GET /api/debt` | Softmax promise-debt attention over the unnamed line |
-| `GET /api/fuse?buildingId=` | Reliability-weighted fused need + VoI on account map |
-| `GET /api/student-hours` | Ranked board: enrollment × severity |
-| `GET /api/promise` | Mel King trajectory FY25→FY27, unnamed line, Blackstone placeholder, finished filter |
-| `GET /api/meter?buildingId=` | BERDO EUI + live account cluster confidence |
-| `GET /api/meter?address=` | Raw multi-account probe (try `Peacevale`) |
-| `GET /api/buildings` | Full roster with student-hours |
-| `GET /api/buildings/:id` | One building + meter + capital hits |
-| `GET /api/briefs` | Curated Mel King–led briefs **computed** from the engines |
-| `GET /api/briefs/:id` | Single brief |
-| `GET /api/slips` | Capital slip detector output (+ `?kind=collapse`) |
-| `GET /api/entities` | Entity hub (`?q=mckinley` alias search) |
-| `GET /api/entities/:id` | One entity + capital + scored meter |
-| `GET /api/evidence?claimId=` | Resolve a claim / evidence id |
-| `POST /api/rebuild` | Rematerialize warehouse — requires `REBUILD_TOKEN` (GET returns meta only) |
-| `GET /api/lineage` | Provenance census + warehouse freshness |
-| `GET /api/glossary` | Terms explained plain / desk / technical |
-| `GET /api/explain?buildingId=&audience=` | Multi-audience building explain (omit audience for full pack) |
+## Local use
 
-## Deploy (GitHub Pages only)
-
-Public site: **https://d0nd1.github.io/K12-Connect/**  
-Push to `main` → `.github/workflows/pages.yml` runs `npm run build:pages` and force-publishes `site/` to `gh-pages`. **Not Vercel** — see **[DEPLOY.md](./DEPLOY.md)**.
-
-| `GET /api/explain?buildingId=` | Decision-grade explanation (attribution + trends + ask) |
-| `GET /api/signals` | District signal board (`?buildingId=`, `?msba=1`) |
-| `GET /api/msba` | Boston MSBA portfolio linked to BPS buildings |
-
-Engine code: `lib/backend/*`. Source DB: `data/schools/schools.sqlite`. Warehouse: `data/schools/k12_warehouse.sqlite` (generated).
-
----
-
-## Demo (3 minutes)
-
-1. **District desk** — `/api/desk` multi-lane queue (collapses, grows, debt, meters, transitions)  
-2. **Collapse board** — Blackstone, West Roxbury, Shaw/Taylor, Allston, Batson, Mel King  
-3. **Neighborhoods** — Dorchester / Roxbury / East Boston pressure  
-4. **Promise debt** — attention across many schools on the unnamed line  
-5. **Meter HOLDs + closures** — TechBoston / Peacevale; Charlestown / Egleston / EB EEC  
-
-Script: [`DEMO.md`](./DEMO.md).
-
----
-
-## Do not say
-
-| Tempting | Reality |
-| --- | --- |
-| “Capital was cut in half” | Design line collapsed; Core path live; construction dollars unnamed |
-| “The $664.65M is the product” | One district Promise case |
-| “TechBoston gas proves the boiler” | Multiple gas accounts on 9 Peacevale — API will say so |
-| “Finished schools were cancelled” | Completions stay Holds |
-| “Just rank by student-hours” | Then Mel King loses to Latin. Blend lead ≠ one number |
-
----
-
-## Surfaces
-
-| URL | What it is |
-| --- | --- |
-| `/` → `/prototype/index.html` | **Roland’s school-health UX** (Nunito hero, fixes, surplus vote) live-wired to `/api/*` |
-| `/desk` | District capital desk (multi-lane queue) |
-| `/api/desk` · `/api/buildings` · `/api/fuse` · … | Live SQLite engines |
-
-School picker loads every enrolled BPS campus. Health stars use Roland’s 40/25/20/15 weights on live BuildBPS air, student-hours, plant/vent, and enrollment. “Fixes in progress” and surplus choices come from capital slips + promise-debt.
-
-## Run
+Node.js 22.
 
 ```bash
 npm install
-npm run dev          # http://0.0.0.0:3847
-npm run verify       # SQL evidence + warehouse integrity (maps==buildings, FKs, desk/meter smoke)
+npm run dev
 ```
 
-Optional: regenerate static signals snapshot  
-`python3 scripts/rebuild-signals.py` → `lib/data/signals.json` (UI no longer depends on it; APIs read sqlite).
+The application is at [http://127.0.0.1:3847](http://127.0.0.1:3847). `npm run verify` checks the database, the warehouse, and the API. `npm run build:pages` writes the static site to `site/`.
 
----
-
-## Closing
-
-> Rankers sort one list. K12-Connect runs a multi-lane desk across the district.
+Method and deployment: [docs/db/DECISIONS.md](docs/db/DECISIONS.md) · [DEPLOY.md](DEPLOY.md)
