@@ -553,30 +553,58 @@ function addOsmLayer() {
   });
 }
 
+function addEsriLayer() {
+  return L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "Tiles © Esri — Sources: Esri, HERE, Garmin, USGS, OpenStreetMap contributors"
+  });
+}
+
 function isHostedHttp() {
   var protocol = (window.location && window.location.protocol) || "";
   return protocol === "http:" || protocol === "https:";
 }
 
-function attachOsmWithCartoSwap() {
-  var osmLayer = addOsmLayer();
+function isFileProtocol() {
+  var protocol = (window.location && window.location.protocol) || "";
+  return protocol === "file:";
+}
+
+var ESRI_CREDIT = "Tiles © Esri — Sources: Esri, HERE, Garmin, USGS, OpenStreetMap contributors. District outlines: MassGIS municipalities, simplified.";
+var OSM_CREDIT = "Map data © OpenStreetMap contributors. District outlines: MassGIS municipalities, simplified.";
+var CARTO_FALLBACK_CREDIT = "Streets from OpenStreetMap data via CARTO (OSM tiles were blocked). District outlines: MassGIS municipalities, simplified.";
+
+function attachLayerWithFallback(layer, onFail) {
   var swapped = false;
   var tileErrors = 0;
   var tileLoaded = false;
-  function swapToCarto() {
-    if (swapped) return;
-    swapped = true;
-    try { map.removeLayer(osmLayer); } catch (e) {}
-    addCartoLayer().addTo(map);
-    setMapCredit("Streets from OpenStreetMap data via CARTO (OSM tiles were blocked). District outlines: MassGIS municipalities, simplified.");
-  }
-  osmLayer.on("tileload", function () { tileLoaded = true; });
-  osmLayer.on("tileerror", function () {
+  layer.on("tileload", function () { tileLoaded = true; });
+  layer.on("tileerror", function () {
     if (tileLoaded || swapped) return;
     tileErrors += 1;
-    if (tileErrors >= 3) swapToCarto();
+    if (tileErrors >= 3) {
+      swapped = true;
+      try { map.removeLayer(layer); } catch (e) {}
+      onFail();
+    }
   });
-  osmLayer.addTo(map);
+  layer.addTo(map);
+}
+
+function attachHostedTiles() {
+  setMapCredit(OSM_CREDIT);
+  attachLayerWithFallback(addOsmLayer(), function () {
+    setMapCredit(CARTO_FALLBACK_CREDIT);
+    attachLayerWithFallback(addCartoLayer(), function () {
+      addEsriLayer().addTo(map);
+      setMapCredit(ESRI_CREDIT);
+    });
+  });
+}
+
+function attachFileTiles() {
+  addEsriLayer().addTo(map);
+  setMapCredit(ESRI_CREDIT);
 }
 
 function initLeaflet() {
@@ -587,14 +615,12 @@ function initLeaflet() {
   map = L.map("map", { scrollWheelZoom: true, zoomControl: false }).setView([42.36, -71.12], 11);
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
-  // CARTO Voyager is the default (works over file://, no API key).
-  // On http(s) hosts, start with OSM tiles and auto-swap to CARTO if they fail.
-  if (isHostedHttp()) {
-    setMapCredit("Map data © OpenStreetMap contributors. District outlines: MassGIS municipalities, simplified.");
-    attachOsmWithCartoSwap();
+  // file://: Esri World Street Map (CARTO now watermarks without an API key).
+  // http(s): OSM first, then CARTO, then Esri if tiles error before any load.
+  if (isFileProtocol() || !isHostedHttp()) {
+    attachFileTiles();
   } else {
-    addCartoLayer().addTo(map);
-    setMapCredit("Streets from OpenStreetMap data via CARTO. District outlines: MassGIS municipalities, simplified.");
+    attachHostedTiles();
   }
 
   outlineLayer = L.geoJSON(null).addTo(map);
