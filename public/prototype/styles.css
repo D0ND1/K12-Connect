@@ -590,11 +590,12 @@ a.back-btn {
     gap: 16px;
   }
 
-  .card:last-child {
+  /* Only stretch the last card when the count is odd (3 or 5), not for a clean 2×2. */
+  .project-list.is-odd .card:last-child {
     grid-column: 1 / -1;
   }
 
-  .card:last-child .meta {
+  .project-list.is-odd .card:last-child .meta {
     grid-template-columns: 1fr 1fr;
     gap: 12px 28px;
   }
@@ -1753,4 +1754,107 @@ button.hero:focus-visible {
   color: var(--muted);
   font-weight: 700;
   max-width: 36rem;
+}
+
+.suggest-cta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0 0 8px;
+  padding: 22px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(145deg, rgba(255, 248, 240, 0.95), rgba(255, 255, 255, 0.92)),
+    var(--card);
+  box-shadow: var(--shadow);
+}
+
+.suggest-cta-eyebrow {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.suggest-cta h3 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.suggest-cta p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.45;
+  max-width: 40rem;
+}
+
+.suggest-cta-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fffdfb;
+  font-size: 0.98rem;
+  font-weight: 800;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.suggest-cta-button:hover {
+  filter: brightness(1.08);
+}
+
+.suggest-cta-button:focus-visible {
+  outline: 3px solid #ef6a32;
+  outline-offset: 3px;
+}
+
+.suggest-cta-meta {
+  margin: 0 !important;
+  color: var(--muted);
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  word-break: break-all;
+}
+
+@media (min-width: 720px) {
+  .suggest-cta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    column-gap: 28px;
+    row-gap: 12px;
+    padding: 26px 28px;
+  }
+
+  .suggest-cta-copy {
+    flex: 1 1 18rem;
+    min-width: 0;
+    max-width: 40rem;
+  }
+
+  .suggest-cta-button,
+  .suggest-cta-meta {
+    flex: 0 0 auto;
+  }
+
+  .suggest-cta-meta {
+    width: 100%;
+    text-align: left;
+  }
 }

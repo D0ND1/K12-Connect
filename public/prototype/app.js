@@ -356,15 +356,70 @@ var DEMO_PROJECT_TEMPLATES = [
 ];
 
 var DEMO_CONTRACTORS = [
-  { name: "Hemlock Roofing Co.", email: "hemlock.roofing@demo.k12connect.example" },
-  { name: "Bay State Climate Systems", email: "baystate.climate@demo.k12connect.example" },
-  { name: "Playwell New England", email: "playwell.newengland@demo.k12connect.example" },
-  { name: "Court & Grain Athletics", email: "court.grain@demo.k12connect.example" },
-  { name: "LabLine Fit-Out", email: "labline.fitout@demo.k12connect.example" },
-  { name: "Harbor Glass & Sash", email: "harbor.glass@demo.k12connect.example" },
-  { name: "All Access Builders", email: "allaccess.builders@demo.k12connect.example" },
-  { name: "Commons Kitchen Works", email: "commons.kitchen@demo.k12connect.example" },
+  {
+    name: "Hemlock Roofing Co.",
+    email: "hemlock.roofing@demo.k12connect.example",
+    trades: ["roof"],
+  },
+  {
+    name: "Bay State Climate Systems",
+    email: "baystate.climate@demo.k12connect.example",
+    trades: ["air-vent", "boilers", "preventive"],
+  },
+  {
+    name: "Playwell New England",
+    email: "playwell.newengland@demo.k12connect.example",
+    trades: ["playground", "outdoor"],
+  },
+  {
+    name: "Court & Grain Athletics",
+    email: "court.grain@demo.k12connect.example",
+    trades: ["gym", "outdoor"],
+  },
+  {
+    name: "LabLine Fit-Out",
+    email: "labline.fitout@demo.k12connect.example",
+    trades: ["lab", "interior"],
+  },
+  {
+    name: "Harbor Glass & Sash",
+    email: "harbor.glass@demo.k12connect.example",
+    trades: ["envelope", "windows"],
+  },
+  {
+    name: "All Access Builders",
+    email: "allaccess.builders@demo.k12connect.example",
+    trades: ["access", "desk"],
+  },
+  {
+    name: "Commons Kitchen Works",
+    email: "commons.kitchen@demo.k12connect.example",
+    trades: ["kitchen"],
+  },
+  {
+    name: "BrightRoom Interiors",
+    email: "brightroom.interiors@demo.k12connect.example",
+    trades: ["interior"],
+  },
+  {
+    name: "North End Mechanical",
+    email: "northend.mech@demo.k12connect.example",
+    trades: ["boilers", "air-vent", "preventive"],
+  },
+  {
+    name: "Seaport Envelope Partners",
+    email: "seaport.envelope@demo.k12connect.example",
+    trades: ["envelope", "roof", "windows"],
+  },
 ];
+
+function contractorsForTrade(trade) {
+  const key = String(trade || "").toLowerCase();
+  const matched = DEMO_CONTRACTORS.filter(function (vendor) {
+    return (vendor.trades || []).indexOf(key) !== -1;
+  });
+  return matched.length ? matched : DEMO_CONTRACTORS;
+}
 
 var DEMO_BOARD = [
   { name: "Alicia Nguyen", email: "alicia.nguyen@demo.k12connect.example" },
@@ -473,6 +528,8 @@ function applyDemoData() {
       score: campus.score,
       outOf: campus.outOf || 5,
       emoji: campus.emoji,
+      committeeName: schoolCommitteeName(campus.name),
+      email: schoolSuggestionEmail({ name: campus.name }),
       note: "Demo data. Health scores, repairs, and votes are made up for this prototype. " + campus.name + " is a real campus in " + campus.district + ".",
     };
     projects = seededProjects(campus.id, rand);
@@ -660,23 +717,90 @@ function contactItem(label, name, email, projectName) {
   return wrap;
 }
 
+function schoolCommitteeName(campusName) {
+  const base = String(campusName || school.name || "This school")
+    .replace(/\s+School$/i, "")
+    .trim();
+  return base + " School Site Council";
+}
+
+function schoolSuggestionEmail(campus) {
+  if (campus && campus.email) return String(campus.email).trim();
+  if (school && school.email) return String(school.email).trim();
+  // Public BPS School Committee inbox — subject/body name the campus.
+  return "schoolcommittee@bostonpublicschools.org";
+}
+
+function renderSuggestCta() {
+  const campusName = school.name || "this school";
+  const committee = school.committeeName || schoolCommitteeName(campusName);
+  const email = schoolSuggestionEmail(school);
+  const subject = "Facility suggestion for " + campusName;
+  const body =
+    "Hello " +
+    committee +
+    ",\n\nI have a suggestion for improvements at " +
+    campusName +
+    ":\n\n";
+
+  const aside = element("aside", "suggest-cta");
+  aside.setAttribute("aria-label", "Suggest an improvement");
+
+  const copy = element("div", "suggest-cta-copy");
+  copy.append(
+    element("p", "suggest-cta-eyebrow", "No fixes queued here"),
+    element(
+      "h3",
+      null,
+      committee + " wants to hear from families",
+    ),
+    element(
+      "p",
+      null,
+      "This campus does not have capital fixes or improvements lined up right now. Share a classroom, playground, or building idea with the " +
+        committee +
+        ".",
+    ),
+  );
+
+  const link = document.createElement("a");
+  link.className = "suggest-cta-button";
+  link.href =
+    "mailto:" +
+    email +
+    "?subject=" +
+    encodeURIComponent(subject) +
+    "&body=" +
+    encodeURIComponent(body);
+  link.textContent = "Email " + committee;
+  link.setAttribute(
+    "aria-label",
+    "Email " + committee + " at " + email + " with a facility suggestion",
+  );
+
+  const meta = element("p", "suggest-cta-meta", email);
+
+  aside.append(copy, link, meta);
+  return aside;
+}
+
 function renderProjects(items) {
   const list = document.getElementById("project-list");
+  const heading = document.getElementById("repairs-heading");
+  if (heading) {
+    heading.textContent = items.length
+      ? "Fixes in progress"
+      : "Suggest an improvement";
+  }
   if (!items.length) {
-    const empty = element(
-      "p",
-      "empty-projects",
-      "No capital fixes are tagged to this campus in the live desk yet. ",
-    );
-    const deskLink = document.createElement("a");
-    deskLink.href = typeof deskHref === "function" ? deskHref() : "/desk";
-    deskLink.textContent = "Open Capital desk";
-    empty.appendChild(deskLink);
-    list.replaceChildren(empty);
+    list.classList.remove("is-odd");
+    list.replaceChildren(renderSuggestCta());
     syncInfoButtons();
     return;
   }
-  const cards = items.slice(0, 5).map(function (project) {
+  const visible = items.slice(0, 5);
+  list.classList.toggle("is-odd", visible.length % 2 === 1);
+  const cards = visible.map(function (project) {
     const percent = clampPercent(project.percent);
     const card = element("article", "card");
 
@@ -1665,9 +1789,13 @@ function milestoneProgressForFix(buildingId, fixId, label, stepCount) {
   } else if (key === "poor") {
     lo = 2;
     hi = Math.max(3, Math.floor(stepCount * 0.55));
+  } else if (key === "soft" || key === "watch" || key === "queued") {
+    // Soft / padded packages on healthier campuses stay early–mid.
+    lo = 1;
+    hi = Math.max(2, Math.floor(stepCount * 0.45));
   } else if (key === "good" || key === "excellent" || key === "adequate") {
-    lo = Math.max(2, Math.floor(stepCount * 0.35));
-    hi = Math.max(lo + 1, stepCount - 1);
+    lo = Math.max(2, Math.floor(stepCount * 0.3));
+    hi = Math.max(lo + 1, Math.floor(stepCount * 0.6));
   }
   const done = lo + Math.floor(rand() * (hi - lo + 1));
   return Math.max(1, Math.min(stepCount - 1, done));
@@ -1824,6 +1952,7 @@ var ADAPTIVE_FIX_PLAYBOOK = [
   {
     id: "access",
     priority: 50,
+    soft: true,
     emoji: "♿",
     color: "#7c5cfc",
     tint: "#e6e0ff",
@@ -1837,7 +1966,7 @@ var ADAPTIVE_FIX_PLAYBOOK = [
       "Inspection",
     ],
     match: function (b) {
-      return (b.students2026 || 0) >= 250 && (b.severity || 0) >= 2;
+      return (b.students2026 || 0) >= 200;
     },
     label: function () {
       return "adequate";
@@ -1853,8 +1982,76 @@ var ADAPTIVE_FIX_PLAYBOOK = [
     },
   },
   {
+    id: "outdoor",
+    priority: 60,
+    soft: true,
+    emoji: "🛝",
+    color: "#12a36a",
+    tint: "#d8f8e8",
+    name: "Outdoor / playground refresh",
+    owner: "BPS Capital Planning · Recreation",
+    steps: [
+      "Site walk and safety check",
+      "Priority equipment list",
+      "Surfacing patch plan",
+      "Install shade or seating",
+      "Safety inspection",
+      "Reopen yard",
+    ],
+    match: function (b) {
+      return /k|elem|primary|early|k-8/i.test(String(b.grades || b.name || ""));
+    },
+    label: function () {
+      return "adequate";
+    },
+    window: function () {
+      return "Summer / outdoor window";
+    },
+    why: function (b) {
+      return (
+        "Keep outdoor spaces usable for " +
+        (b.students2026 || 0).toLocaleString("en-US") +
+        " students while indoor capital work is programmed"
+      );
+    },
+  },
+  {
+    id: "interior",
+    priority: 70,
+    soft: true,
+    emoji: "📚",
+    color: "#7c5cfc",
+    tint: "#e6e0ff",
+    name: "Learning-space comfort refresh",
+    owner: "BPS Facilities operations",
+    steps: [
+      "Classroom walkthrough",
+      "Lighting and finishes punch list",
+      "Furniture / nook upgrades",
+      "Quiet corners fitted",
+      "Teacher walkthrough",
+      "Closeout",
+    ],
+    match: function (b) {
+      return (b.students2026 || 0) >= 150;
+    },
+    label: function () {
+      return "adequate";
+    },
+    window: function () {
+      return "Interior refresh window";
+    },
+    why: function (b) {
+      return (
+        "Smaller comfort upgrades parents can see while larger plant work is sequenced for " +
+        (b.neighborhood || "this neighborhood")
+      );
+    },
+  },
+  {
     id: "preventive",
     priority: 90,
+    soft: true,
     emoji: "🛠️",
     color: "#12a36a",
     tint: "#d8f8e8",
@@ -1973,21 +2170,48 @@ function deskItemToProject(item, index) {
   };
 }
 
-function adaptiveProjectsForBuilding(building, fuse) {
-  const matched = ADAPTIVE_FIX_PLAYBOOK.filter(function (row) {
-    return row.match(building);
+function adaptiveProjectsForBuilding(building, fuse, options) {
+  const opts = options || {};
+  const hard = ADAPTIVE_FIX_PLAYBOOK.filter(function (row) {
+    return !row.soft && row.match(building);
   }).sort(function (a, b) {
     return a.priority - b.priority;
   });
-  // Always enough packages to feel like the demo (4 cards).
-  const picks = matched.slice();
-  ADAPTIVE_FIX_PLAYBOOK.forEach(function (row) {
+  const soft = ADAPTIVE_FIX_PLAYBOOK.filter(function (row) {
+    return row.soft && row.match(building);
+  }).sort(function (a, b) {
+    return a.priority - b.priority;
+  });
+  // No hard plant/condition work → empty list so the Site Council CTA shows,
+  // unless a desk item already exists and we only need soft fillers.
+  if (!hard.length && !opts.allowSoftOnly) {
+    return [];
+  }
+  const picks = hard.slice();
+  soft.forEach(function (row) {
     if (picks.length >= 4) return;
     if (picks.indexOf(row) !== -1) return;
     picks.push(row);
   });
+  if (opts.padSoft) {
+    ADAPTIVE_FIX_PLAYBOOK.filter(function (row) {
+      return row.soft;
+    }).forEach(function (row) {
+      if (picks.length >= 4) return;
+      if (picks.indexOf(row) !== -1) return;
+      picks.push(row);
+    });
+  }
   return picks.slice(0, 4).map(function (row, index) {
-    const label = row.label(building);
+    const trulyMatched = row.match(building);
+    // Soft packages never borrow urgent/hard progress curves.
+    const label = row.soft
+      ? trulyMatched
+        ? "soft"
+        : "watch"
+      : trulyMatched
+        ? row.label(building)
+        : "watch";
     const steps = row.steps;
     const doneCount = milestoneProgressForFix(
       building.id,
@@ -1996,13 +2220,18 @@ function adaptiveProjectsForBuilding(building, fuse) {
       steps.length,
     );
     const rand = seedRand(building.id + ":people:" + row.id);
-    const vendor = pickSeeded(rand, DEMO_CONTRACTORS);
+    const vendor = pickSeeded(rand, contractorsForTrade(row.id));
     const liaison = pickSeeded(rand, DEMO_BOARD);
     const fused =
       fuse && fuse.posterior != null
         ? " · fused need " + Math.round(fuse.posterior * 100) + "%"
         : "";
-    const why = row.why(building) + fused;
+    const why = trulyMatched
+      ? row.why(building) + fused
+      : "Readiness watchlist for " +
+        (building.name || "this campus") +
+        " — queued behind higher-need buildings" +
+        fused;
     return {
       name: row.name,
       blurb: why,
@@ -2042,7 +2271,7 @@ function adaptiveProjectsForBuilding(building, fuse) {
 
 function enrichDeskProject(project, building, index) {
   const rand = seedRand(building.id + ":desk:" + index + ":" + project.name);
-  const vendor = pickSeeded(rand, DEMO_CONTRACTORS);
+  const vendor = pickSeeded(rand, contractorsForTrade("desk"));
   const liaison = pickSeeded(rand, DEMO_BOARD);
   // Keep ledger who/window in the explainer; show named contacts like the demo cards.
   const fields = (project.liveSource && project.liveSource.fields
@@ -2084,7 +2313,14 @@ function projectsForBuilding(building, desk, fuse) {
   const fromDesk = deskItems.slice(0, 2).map(function (item, index) {
     return enrichDeskProject(deskItemToProject(item, index), building, index);
   });
-  const adaptive = adaptiveProjectsForBuilding(building, fuse);
+  const hasDesk = fromDesk.length > 0;
+  const adaptive = adaptiveProjectsForBuilding(building, fuse, {
+    allowSoftOnly: hasDesk,
+    padSoft: hasDesk,
+  });
+  if (!hasDesk && !adaptive.length) {
+    return [];
+  }
   const used = {};
   const merged = [];
   fromDesk.concat(adaptive).forEach(function (project) {
@@ -2093,14 +2329,18 @@ function projectsForBuilding(building, desk, fuse) {
     used[key] = true;
     merged.push(project);
   });
-  let i = 0;
-  while (merged.length < 4 && i < adaptive.length) {
-    const key = String(adaptive[i].name || "").toLowerCase();
-    if (!used[key]) {
+  if (hasDesk && merged.length < 4) {
+    const softPad = adaptiveProjectsForBuilding(building, fuse, {
+      allowSoftOnly: true,
+      padSoft: true,
+    });
+    softPad.forEach(function (project) {
+      if (merged.length >= 4) return;
+      const key = String(project.name || "").toLowerCase();
+      if (used[key]) return;
       used[key] = true;
-      merged.push(adaptive[i]);
-    }
-    i += 1;
+      merged.push(project);
+    });
   }
   return merged.slice(0, 4);
 }
@@ -2315,6 +2555,8 @@ function applyLiveSchool(building, fuse, desk) {
     score: liveStars,
     outOf: 5,
     emoji: healthEmoji(liveStars),
+    committeeName: schoolCommitteeName(building.name),
+    email: building.email || schoolSuggestionEmail(building),
     note:
       "Live Boston data for " +
       building.name +
