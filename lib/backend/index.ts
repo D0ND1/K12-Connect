@@ -1,4 +1,5 @@
 export * from "@/lib/backend/normalize";
+export * from "@/lib/backend/source-class";
 export * from "@/lib/backend/evidence";
 export * from "@/lib/backend/entities";
 export * from "@/lib/backend/capital-slip";

@@ -1,6 +1,6 @@
 import { getSource, num } from "@/lib/backend/db";
 import { containment, jaccard, titleKey, tokenSet } from "@/lib/backend/normalize";
-import { cite, claim, type Claim, type Evidence } from "@/lib/backend/evidence";
+import { cite, citePublic, claim, type Claim, type Evidence } from "@/lib/backend/evidence";
 
 export type Fy = "FY24" | "FY25" | "FY26" | "FY27";
 
@@ -131,7 +131,7 @@ export function detectSlips(): CapitalSlip[] {
         if (seen.has(id)) continue;
         seen.add(id);
         const evidence: Evidence[] = [
-          cite({
+          citePublic({
             sourceClass: "public",
             table: `public_capital_plan_${fromY.toLowerCase()}`,
             key: p.title,
@@ -180,14 +180,14 @@ export function detectSlips(): CapitalSlip[] {
       if (kind === "stable" && Math.abs(delta) < 0.05) continue;
 
       const evidence: Evidence[] = [
-        cite({
+        citePublic({
           sourceClass: "public",
           table: `public_capital_plan_${fromY.toLowerCase()}`,
           key: p.title,
           field: "total_budget",
           excerpt: `${fromY}: $${p.budget.toLocaleString("en-US")} · ${p.status}`,
         }),
-        cite({
+        citePublic({
           sourceClass: "public",
           table: `public_capital_plan_${toY.toLowerCase()}`,
           key: q.title,
@@ -252,7 +252,7 @@ export function detectSlips(): CapitalSlip[] {
             "$664,650,000 — Implementation of Long-Term Facilities Plan at Several Schools (Education_2.pdf)",
           asOf: "FY27 adopted",
         }),
-        cite({
+        citePublic({
           sourceClass: "public",
           table: "public_capital_plan_fy27",
           field: "project_title",

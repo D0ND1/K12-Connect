@@ -41,12 +41,25 @@
 
 ### Work in progress
 
-- None for warehouse v2 materialization (complete).
+- None blocking. Publish of `k12-connect` awaits user confirm + terms in Grok Build.
 - Frontend/UX owned elsewhere; backend contract changes must be documented without editing UI files under specialist rules.
+
+### API contract notes (additive)
+
+| Endpoint | Change |
+| --- | --- |
+| `GET /api/health` | Adds `integrity` (WarehouseIntegrity), `schemaVersion`, `sourceForeignKeys`, `warehouseForeignKeys`. `ok` is now false when integrity fails. Prior fields kept. |
+| `GET/POST /api/rebuild` | Meta includes `buildDurationMs`, `accountMapCount`, `energyAccountCount`, `schemaVersion`. |
 
 ---
 
 ## Decision log
+
+### 2026-12-05 — Empty meter match ≠ HOLD; SIMULATED cannot back promise claims
+
+- **Decision:** Address fragments with zero utility rows are `tier=medium` (gap), not `low` HOLD. Meter-hold lane requires `utility_accounts > 1`. `cite()` coerces table-prefix source class; `citePublic()` / promise-kind `claim()` refuse SIMULATED evidence.
+- **Why:** Empty maps were polluting the meter_hold desk lane; SIMULATED tables exist in source SQLite and must stay labeled Trap.
+- **Rollback:** Revert evidence/source-class + account-map empty-tier branch; rebuild warehouse.
 
 ### 2026-12-05 — Full-roster account-map materialization (schema v2)
 

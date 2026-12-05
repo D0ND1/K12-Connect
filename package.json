@@ -7,10 +7,11 @@
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 3847",
     "lint": "eslint",
-    "verify": "node --experimental-sqlite scripts/verify-engine.mjs && node --experimental-sqlite scripts/verify-warehouse.mjs",
+    "verify": "node --experimental-sqlite scripts/verify-engine.mjs && node --experimental-sqlite scripts/verify-warehouse.mjs && node --experimental-sqlite scripts/verify-evidence.mjs",
     "verify:sql": "node --experimental-sqlite scripts/verify-engine.mjs",
     "verify:warehouse": "node --experimental-sqlite scripts/verify-warehouse.mjs",
-    "rebuild": "curl -sS http://127.0.0.1:3847/api/rebuild"
+    "rebuild": "curl -sS http://127.0.0.1:3847/api/rebuild",
+    "verify:evidence": "node --experimental-sqlite scripts/verify-evidence.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

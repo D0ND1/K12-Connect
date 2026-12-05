@@ -20,9 +20,11 @@ function assert(name, cond, detail) {
 
 // Force rebuild through the running app so DDL matches TypeScript.
 let rebuilt = false;
+let firstMeta = null;
 try {
   const res = await fetch(`${baseUrl}/api/rebuild`);
   const body = await res.json();
+  firstMeta = body?.meta || null;
   rebuilt = res.ok && body?.ok === true;
   assert(
     "Rebuild API succeeds",
@@ -44,6 +46,12 @@ try {
     "Rebuild: energy accounts materialized",
     (body?.meta?.energyAccountCount || 0) >= 1000,
     String(body?.meta?.energyAccountCount),
+  );
+  assert(
+    "Rebuild: buildDurationMs recorded",
+    typeof body?.meta?.buildDurationMs === "number" &&
+      body.meta.buildDurationMs >= 0,
+    String(body?.meta?.buildDurationMs),
   );
 } catch (e) {
   assert("Rebuild API succeeds", false, e?.message || String(e));
@@ -116,7 +124,7 @@ try {
     `n=${board.board?.length}`,
   );
   const desk = await fetch(`${baseUrl}/api/desk`).then((r) => r.json());
-  assert(
+assert(
     "Desk meter holds from full maps",
     (desk.stats?.meterHolds || 0) >= 2,
     `meterHolds=${desk.stats?.meterHolds}`,
@@ -126,9 +134,44 @@ try {
     (desk.stats?.collapses || 0) >= 5 && (desk.stats?.grows || 0) >= 3,
     `collapses=${desk.stats?.collapses} grows=${desk.stats?.grows}`,
   );
+  const health = await fetch(`${baseUrl}/api/health`).then((r) => r.json());
+  assert("Health integrity ok", health.ok === true && health.integrity?.ok === true, JSON.stringify(health.integrity?.issues));
+  assert(
+    "Health foreign_keys on warehouse",
+    health.warehouseForeignKeys === 1,
+    String(health.warehouseForeignKeys),
+  );
+  assert(
+    "Health maps match buildings",
+    health.integrity?.mapsMatchBuildings === true,
+    `maps=${health.integrity?.accountMaps} b=${health.integrity?.buildings}`,
+  );
+
+  // Idempotent rebuild: counts stable
+  const again = await fetch(`${baseUrl}/api/rebuild`).then((r) => r.json());
+  assert(
+    "Rebuild idempotent counts",
+    again?.meta?.buildingCount === firstMeta?.buildingCount &&
+      again?.meta?.accountMapCount === firstMeta?.accountMapCount &&
+      again?.meta?.energyAccountCount === firstMeta?.energyAccountCount,
+    `first=${firstMeta?.accountMapCount} second=${again?.meta?.accountMapCount}`,
+  );
 } catch (e) {
   assert("Live API warehouse smoke", false, e?.message || String(e));
 }
+
+// Empty-match buildings must not be tier=low (HOLD pollution)
+const emptyLow = wh
+  .prepare(
+    `SELECT COUNT(*) as c FROM k12_account_maps
+     WHERE utility_accounts = 0 AND tier = 'low'`,
+  )
+  .get();
+assert(
+  "Empty maps are not HOLD-tier low",
+  Number(emptyLow?.c) === 0,
+  emptyLow?.c,
+);
 
 const failed = checks.filter((c) => !c.ok);
 if (failed.length) {

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { coerceSourceClass, isSimulatedTable } from "@/lib/backend/source-class";
 
 export type SourceClass = "public" | "derived" | "simulated" | "adopted_pdf" | "computed";
 
@@ -39,7 +40,26 @@ export function evidenceId(parts: Omit<Evidence, "id">): string {
 }
 
 export function cite(parts: Omit<Evidence, "id">): Evidence {
-  return { id: evidenceId(parts), ...parts };
+  const sourceClass = coerceSourceClass(parts.sourceClass, parts.table);
+  const normalized = { ...parts, sourceClass };
+  return { id: evidenceId(normalized), ...normalized };
+}
+
+/**
+ * Cite a PUBLIC/DERIVED/adopted ledger for promise-facing claims.
+ * Throws if the table is SIMULATED — never launder Trap data as public.
+ */
+export function citePublic(parts: Omit<Evidence, "id">): Evidence {
+  if (isSimulatedTable(parts.table) || parts.sourceClass === "simulated") {
+    throw new Error(
+      `citePublic refused SIMULATED evidence (table=${parts.table || "—"})`,
+    );
+  }
+  const sourceClass =
+    parts.sourceClass === "derived" || parts.sourceClass === "adopted_pdf"
+      ? parts.sourceClass
+      : "public";
+  return cite({ ...parts, sourceClass });
 }
 
 export function claim<T>(
@@ -52,6 +72,16 @@ export function claim<T>(
     note?: string;
   },
 ): Claim<T> {
+  // Promise / capital / meter kinds cannot carry simulated evidence as public.
+  if (/^(promise|slip|meter|debt)\./.test(kind)) {
+    for (const e of evidence) {
+      if (isSimulatedTable(e.table) || e.sourceClass === "simulated") {
+        throw new Error(
+          `Claim ${kind} blocked: SIMULATED evidence ${e.table || e.id}`,
+        );
+      }
+    }
+  }
   const claimId = createHash("sha1")
     .update(kind + JSON.stringify(value) + evidence.map((e) => e.id).join(""))
     .digest("hex")
@@ -65,4 +95,11 @@ export function claim<T>(
     evidence,
     note: opts.note,
   };
+}
+
+/** Audit helper — true if any evidence row is simulated. */
+export function claimHasSimulated(c: Claim): boolean {
+  return c.evidence.some(
+    (e) => e.sourceClass === "simulated" || isSimulatedTable(e.table),
+  );
 }
