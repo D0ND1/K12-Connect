@@ -1,34 +1,33 @@
 # Demo + judge answers
 
-## 90-second spine
+## Spine (~2–3 min)
 
-1. **Hook:** “Every other team will rank schools off the city’s record. We ask which school the money is for.”
-2. Show the $664.65M card. Point at $0 through FY27 and no building name.
-3. Toggle **By named dollars**. The line sinks. Madison Park looks like the program. Mel King looks like noise.
-4. Toggle **By students**, open Mel King. December MSBA. $500k design line. Ask goes to Stanislaus / MSBA answer, not “the district.”
-5. Open **Closed correctly**. Missing ≠ cut. Kennedy Academy ≠ P.J. Kennedy.
-6. Sign one card. Empty reason refused.
+1. **Hook:** Other teams will rank schools off the city’s record. We ask which school the money is for.
+2. $664.65M card — $0 through FY27, no building name, map dropped the row.
+3. Sort **By named $** — line sinks; Madison Park looks like the whole program.
+4. **Mel King** — 80 kids, December MSBA, $500k placeholder. Question goes to Stanislaus / MSBA, not “the district.”
+5. **Already settled** — P.J. Kennedy / Carter / Sarah Roberts finished. Missing ≠ cut. Kennedy Academy ≠ P.J. Kennedy.
 
 ## Hard questions
 
-**“Budgets change for good reasons.”**  
-Yes. The desk does not score the cut. It asks for the school name and the year. The $664.65M line has neither.
+**“Budgets change.”**  
+Yes. We don’t score the cut. We ask for the school name and the year. That line has neither.
 
 **“Maybe Mel King is already covered.”**  
-Then publish which share of that line pays for 90 Warren Ave. Until then the public map shows $500k, To Be Scheduled.
+Then publish which share of the $664.65M pays for 90 Warren Ave. Public map still shows $500k, To Be Scheduled.
 
 **“Name matching is fragile.”**  
-McKinley → Mel King. Kennedy Academy ≠ P.J. Kennedy. Allston / Roxbury titles may not be 2026 school names. The card forces a human name-match before money talk.
+McKinley → Mel King. Kennedy Academy ≠ P.J. Kennedy. Confirm the building before counting kids or money.
 
 **“Why not a ranker?”**  
-A ranker inherits the map. This map drops the biggest line and repeats projects per school. Sort by named dollars and watch the lie.
+A ranker inherits the map. This map drops the biggest line and duplicates projects. Named-$ sort shows the lie.
 
-**“What about energy?”**  
-Later. Rule now: ARP = roofs, windows/doors, heat pumps. One address can hold several gas accounts. TechBoston is the planted trap for that mistake.
+**“Energy?”**  
+Later. Rule now: ARP = roofs, windows/doors, heat pumps. One address can hold several gas accounts. TechBoston is the planted mistake.
 
 **“Who decides?”**  
-Mayor files capital. Council votes loan orders (can cut, cannot insert). School Committee closes schools and votes SOIs. MSBA invites. Stanislaus writes the state packet. PFD spends.
+Mayor files capital. Council votes loans (can cut, can’t insert). School Committee closes schools / votes SOIs. MSBA invites. Stanislaus writes the state packet. PFD spends.
 
 ## If time is dying
 
-Drop heat pumps, Excel, Adams. Keep: unnamed line → Mel King → finished false alarms → one signature.
+Keep: unnamed line → Mel King → finished false alarms. Drop heat pumps, Excel, Adams.
