@@ -353,7 +353,12 @@ function renderRolePicker() {
     group.append(wrap);
   });
 
-  card.append(label, group);
+  const equal = element(
+    "p",
+    "voter-equal",
+    "Every vote counts as one. Role only labels the breakdown.",
+  );
+  card.append(label, group, equal);
   return card;
 }
 
@@ -394,6 +399,7 @@ function renderChoice(row, percent) {
   progress.append(track, element("span", "pct vote-count", row.total + " votes"));
 
   const byRole = element("p", "by-role");
+  byRole.setAttribute("aria-label", "Role breakdown, informational only");
   voterRoles.forEach(function (role) {
     const yours = mine && ballot.role === role.id;
     const chip = element(
@@ -432,7 +438,10 @@ function renderChoice(row, percent) {
 function renderSummary(rows) {
   const totals = roleTotals(rows);
   const summary = element("div", "vote-summary");
-  summary.setAttribute("aria-label", "Votes by role");
+  summary.setAttribute(
+    "aria-label",
+    "Votes by role, informational only. Every vote counts equally.",
+  );
   voterRoles.forEach(function (role) {
     const cell = element("div", ballot.role === role.id ? "is-you" : null);
     cell.append(
@@ -459,6 +468,12 @@ function renderSurplus() {
 
   const summaryLabel = element("p", "voter-label", "Votes by role");
   summaryLabel.style.margin = "16px 8px 0";
+  const summaryNote = element(
+    "p",
+    "voter-equal",
+    "Informational only. It does not change the bars.",
+  );
+  summaryNote.style.margin = "4px 8px 10px";
 
   const foot = element("div", "vote-foot");
   const hint = element(
@@ -484,10 +499,18 @@ function renderSurplus() {
   const sample = element(
     "p",
     "note",
-    "Prototype sample. Counts include made-up ballots, plus the one vote saved on this device.",
+    "Prototype sample. Each ballot counts once, including the made-up ones and the vote saved on this device.",
   );
 
-  root.replaceChildren(top, list, summaryLabel, renderSummary(rows), foot, sample);
+  root.replaceChildren(
+    top,
+    list,
+    summaryLabel,
+    summaryNote,
+    renderSummary(rows),
+    foot,
+    sample,
+  );
 
   if (focusId) {
     const next = root.querySelector('[data-focus-id="' + focusId + '"]');
