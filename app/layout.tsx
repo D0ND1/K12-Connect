@@ -20,7 +20,7 @@ const mono = Geist_Mono({
 export const metadata: Metadata = {
   title: "NAMED · K12-Connect",
   description:
-    "BPS capital desk: which school the money is for, who can sign, and what not to claim.",
+    "BPS capital case file: which school the money is for, who can still answer, what not to claim.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
