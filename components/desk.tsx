@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 type LensState = "gap" | "check" | "holds";
 type Lens = { state: LensState; title: string; body: string };
@@ -120,23 +118,10 @@ function num(n: number): string {
   return n.toLocaleString("en-US");
 }
 
-function lensTone(state: LensState) {
-  if (state === "gap") return "border-[#8c3b24]/40 bg-[#f8efe8] text-[#5c2414]";
-  if (state === "check") return "border-[#8a5a12]/35 bg-[#fbf6ea] text-[#5a3a0c]";
-  return "border-[#3e4f2a]/30 bg-[#f3f6ee] text-[#2a3a1c]";
-}
-
 function lensWord(state: LensState) {
   if (state === "gap") return "Gap";
   if (state === "check") return "Check";
   return "Holds";
-}
-
-function kindTone(kind: Brief["kind"]) {
-  if (kind === "trap") return "bg-[#3f3a36] text-[#f6f1ea]";
-  if (kind === "district") return "bg-[#1f4d45] text-[#f3faf7]";
-  if (kind === "lane") return "bg-[#3d4a5c] text-[#eef3f8]";
-  return "bg-[#8c3b24] text-[#f8f1e8]";
 }
 
 function kindLabel(kind: Brief["kind"]) {
@@ -237,7 +222,13 @@ export function Desk() {
     if (!data) return [];
     return data.briefs.filter((b) => {
       if (filter === "all") return true;
-      if (filter === "collapse" || filter === "grow" || filter === "debt" || filter === "meter_hold" || filter === "transition") {
+      if (
+        filter === "collapse" ||
+        filter === "grow" ||
+        filter === "debt" ||
+        filter === "meter_hold" ||
+        filter === "transition"
+      ) {
         return b.lane === filter || b.id.startsWith(`${filter}-`);
       }
       return b.kind === filter;
@@ -263,22 +254,39 @@ export function Desk() {
 
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-[#f7f1e6] text-[#4a3f32]">
-        <p className="font-[family-name:var(--font-fraunces)] text-2xl">
-          Loading district capital desk…
-        </p>
+      <div className="k12-page">
+        <ShellNav current="desk" />
+        <header className="k12-hero text-center sm:text-left">
+          <p className="m-0 text-[0.95rem] font-extrabold tracking-[0.01em]">
+            District capital desk
+          </p>
+          <h1 className="m-0 text-[1.85rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2.4rem]">
+            K12-Connect
+          </h1>
+          <p className="m-0 text-[1.05rem] font-bold text-[var(--ink)]/80">
+            Loading live Boston ledgers…
+          </p>
+        </header>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-3 bg-[#f7f1e6] px-6 text-center text-[#5c2414]">
-        <p className="font-[family-name:var(--font-fraunces)] text-2xl">
-          K12-Connect could not load the live brief API.
-        </p>
-        <p className="max-w-md text-sm">{error}</p>
-        <Button onClick={() => window.location.reload()}>Retry</Button>
+      <div className="k12-page">
+        <ShellNav current="desk" />
+        <div className="k12-card border-[rgba(180,60,30,0.2)] bg-[#ffe8e0] px-5 py-8 text-center text-[#7a2a12]">
+          <p className="text-xl font-extrabold">Could not load the live brief API.</p>
+          <p className="mt-2 text-sm font-bold opacity-90">{error}</p>
+          <button
+            type="button"
+            className="k12-pill mt-5 data-[active=true]:shadow-none"
+            data-active="true"
+            onClick={() => window.location.reload()}
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
@@ -287,73 +295,51 @@ export function Desk() {
   const d = product.district;
 
   return (
-    <div className="relative min-h-full overflow-hidden bg-[radial-gradient(120%_80%_at_10%_-10%,#f3e6d4_0%,transparent_55%),radial-gradient(90%_70%_at_100%_0%,#d9e4dc_0%,transparent_45%),linear-gradient(180deg,#f7f1e6_0%,#efe6d6_40%,#e7ecdf_100%)] text-[#2a2218]">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 60h120M60 0v120' stroke='%232a2218' stroke-width='0.6'/%3E%3C/svg%3E\")",
-        }}
-      />
+    <div className="k12-page">
+      <ShellNav current="desk" />
 
-      <header className="relative border-b border-[#2a2218]/12">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-3xl">
-              <p className="font-[family-name:var(--font-fraunces)] text-5xl font-semibold tracking-tight text-[#1c1712] sm:text-6xl">
-                {product.name}
-              </p>
-              <p className="mt-3 max-w-2xl text-lg leading-snug text-[#4a3f32] sm:text-xl">
-                {product.line}
-              </p>
-            </div>
-            <div className="text-right text-sm text-[#5a4d3e]">
-              <p className="font-medium">District desk · multi-lane queue</p>
-              <p className="font-mono text-xs tracking-wide">
-                warehouse {product.warehouseVersion || "—"} · {product.builtOn}
-              </p>
-              <p className="mt-2">
-                <a
-                  href="/prototype/index.html"
-                  className="font-medium text-[#1f4d45] underline decoration-[#1f4d45]/30 underline-offset-2 hover:decoration-[#1f4d45]"
-                >
-                  School health UX
-                </a>
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat
-              label="Unnamed promise"
-              value={money(d.unnamedTotal)}
-              detail={
-                d.eventMapPresent
-                  ? "still on event map"
-                  : "missing from event map — must name schools"
-              }
-            />
-            <Stat
-              label="Collapse signals"
-              value={String(d.collapses ?? "—")}
-              detail={`${d.grows ?? "—"} grows · ${d.frontierSize ?? "—"} on Pareto frontier`}
-            />
-            <Stat
-              label="Kids on roster"
-              value={num(d.students)}
-              detail={`${d.buildings ?? "—"} buildings · pressure by neighborhood`}
-            />
-            <Stat
-              label="Meter HOLDs"
-              value={String(d.meterHolds ?? "—")}
-              detail={`median EUI ${d.medianEui} · map before you chart`}
-            />
-          </div>
+      <header className="k12-hero animate-in fade-in duration-500 text-center sm:text-left">
+        <p className="m-0 text-[0.95rem] font-extrabold tracking-[0.01em]">
+          District capital desk
+        </p>
+        <h1 className="m-0 text-[1.85rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2.4rem]">
+          {product.name}
+        </h1>
+        <p className="mx-auto m-0 max-w-2xl text-[1.05rem] font-bold leading-snug text-[var(--ink)]/90 sm:mx-0">
+          {product.line}
+        </p>
+        <p className="m-0 pt-1 text-sm font-bold text-[var(--ink)]/75">
+          warehouse {product.warehouseVersion || "—"} · {product.builtOn}
+        </p>
+        <div className="mt-3 grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat
+            label="Unnamed promise"
+            value={money(d.unnamedTotal)}
+            detail={
+              d.eventMapPresent
+                ? "still on event map"
+                : "missing from event map — must name schools"
+            }
+          />
+          <Stat
+            label="Collapse signals"
+            value={String(d.collapses ?? "—")}
+            detail={`${d.grows ?? "—"} grows · ${d.frontierSize ?? "—"} on Pareto frontier`}
+          />
+          <Stat
+            label="Kids on roster"
+            value={num(d.students)}
+            detail={`${d.buildings ?? "—"} buildings · pressure by neighborhood`}
+          />
+          <Stat
+            label="Meter HOLDs"
+            value={String(d.meterHolds ?? "—")}
+            detail={`median EUI ${d.medianEui} · map before you chart`}
+          />
         </div>
       </header>
 
-      <main className="relative mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.35fr)] lg:px-8 lg:py-8">
+      <main className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
         <section className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {(
@@ -368,65 +354,61 @@ export function Desk() {
                 ["building", "Buildings"],
               ] as const
             ).map(([id, label]) => (
-              <Button
+              <button
                 key={id}
-                size="sm"
-                variant={filter === id ? "default" : "outline"}
+                type="button"
+                className="k12-pill"
+                data-active={filter === id}
                 onClick={() => setFilter(id)}
-                className="rounded-md"
               >
                 {label}
-              </Button>
+              </button>
             ))}
           </div>
 
-          <ul className="space-y-2">
-            {visible.map((item) => {
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {visible.map((item, idx) => {
               const active = item.id === selected?.id;
               return (
-                <li key={item.id}>
+                <li
+                  key={item.id}
+                  className="animate-in fade-in slide-in-from-bottom-2 duration-300"
+                  style={{ animationDelay: `${Math.min(idx, 8) * 30}ms` }}
+                >
                   <button
                     type="button"
                     onClick={() => setSelectedId(item.id)}
-                    className={`w-full rounded-lg border px-3 py-3 text-left transition ${
+                    className={`k12-card w-full px-4 py-4 text-left transition ${
                       active
-                        ? "border-[#2a2218]/35 bg-[#fffdf8] shadow-[0_10px_30px_-18px_rgba(42,34,24,0.55)]"
-                        : "border-[#2a2218]/10 bg-[#fffdf8]/70 hover:border-[#2a2218]/25 hover:bg-[#fffdf8]"
+                        ? "shadow-[0_16px_36px_rgba(90,48,16,0.14)]"
+                        : "hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(90,48,16,0.12)]"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge className={`${kindTone(item.kind)} border-0`}>
-                            {kindLabel(item.kind)}
-                          </Badge>
-                          {item.lane ? (
-                            <Badge className="border-0 bg-[#2a2218]/10 text-[#2a2218]">
-                              {laneLabel(item.lane)}
-                            </Badge>
-                          ) : null}
-                          {item.pin ? (
-                            <Badge className="border-0 bg-[#1f4d45] text-[#f3faf7]">
-                              Desk pin
-                            </Badge>
-                          ) : null}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap gap-2">
+                          <Chip>{kindLabel(item.kind)}</Chip>
+                          {item.lane ? <Chip soft>{laneLabel(item.lane)}</Chip> : null}
+                          {item.pin ? <Chip accent>Desk pin</Chip> : null}
                         </div>
-                        <p className="mt-2 font-[family-name:var(--font-fraunces)] text-lg leading-tight text-[#1c1712]">
+                        <p className="mt-2 text-[1.12rem] font-extrabold leading-tight tracking-[-0.02em] text-[var(--ink)]">
                           {item.title}
                         </p>
-                        <p className="mt-1 text-sm text-[#5a4d3e]">{item.kicker}</p>
+                        <p className="mt-1 text-sm font-bold text-[var(--muted-ink)]">
+                          {item.kicker}
+                        </p>
                       </div>
-                      <div className="shrink-0 text-right font-mono text-[11px] leading-relaxed text-[#5a4d3e]">
+                      <div className="shrink-0 text-right text-xs font-extrabold tabular-nums text-[var(--muted-ink)]">
                         <div>{num(item.students)} kids</div>
                         {item.studentHours > 0 ? (
                           <div>{num(item.studentHours)} hrs</div>
                         ) : null}
                       </div>
                     </div>
-                    <div className="mt-3 flex gap-1.5">
-                      <MiniLens state={item.promise.state} label="P" />
-                      <MiniLens state={item.kids.state} label="K" />
-                      <MiniLens state={item.meter.state} label="M" />
+                    <div className="mt-3 flex gap-2">
+                      <MiniLens state={item.promise.state} label="Promise" />
+                      <MiniLens state={item.kids.state} label="Kids" />
+                      <MiniLens state={item.meter.state} label="Meter" />
                     </div>
                   </button>
                 </li>
@@ -436,17 +418,17 @@ export function Desk() {
 
           <div className="grid gap-3">
             <SidePanel title="Neighborhood pressure">
-              <ol className="space-y-1.5">
+              <ol className="m-0 space-y-1.5 p-0">
                 {board.neighborhoods.slice(0, 6).map((n, i) => (
                   <li
                     key={n.neighborhood}
-                    className="flex items-baseline justify-between gap-3 border-b border-[#2a2218]/8 py-1.5 text-sm last:border-0"
+                    className="flex list-none items-baseline justify-between gap-3 border-b border-[var(--line)] py-1.5 text-sm last:border-0"
                   >
-                    <span className="text-[#5a4d3e]">
-                      <span className="font-mono text-xs">{i + 1}.</span>{" "}
+                    <span className="font-bold text-[var(--muted-ink)]">
+                      <span className="tabular-nums text-xs">{i + 1}.</span>{" "}
                       {n.neighborhood}
                     </span>
-                    <span className="shrink-0 font-mono text-xs text-[#2a2218]">
+                    <span className="shrink-0 tabular-nums text-xs font-extrabold text-[var(--ink)]">
                       {num(n.students)} · p{n.pressure}
                     </span>
                   </li>
@@ -455,20 +437,20 @@ export function Desk() {
             </SidePanel>
 
             <SidePanel title="Collapse board">
-              <ol className="space-y-1.5">
+              <ol className="m-0 space-y-1.5 p-0">
                 {board.collapses.map((c) => (
                   <li
                     key={c.id}
-                    className="flex items-baseline justify-between gap-3 border-b border-[#2a2218]/8 py-1.5 text-sm last:border-0"
+                    className="flex list-none items-baseline justify-between gap-3 border-b border-[var(--line)] py-1.5 text-sm last:border-0"
                   >
                     <button
                       type="button"
-                      className="text-left text-[#5a4d3e] hover:text-[#1c1712]"
+                      className="text-left font-bold text-[var(--muted-ink)] hover:text-[var(--ink)]"
                       onClick={() => setSelectedId(c.id)}
                     >
                       {c.title}
                     </button>
-                    <span className="shrink-0 font-mono text-xs text-[#8c3b24]">
+                    <span className="shrink-0 tabular-nums text-xs font-extrabold text-[#9a3412]">
                       {c.deltaPct != null ? `${c.deltaPct}%` : "—"}
                     </span>
                   </li>
@@ -477,24 +459,23 @@ export function Desk() {
             </SidePanel>
 
             <SidePanel title="Queue priority">
-              <ol className="space-y-1.5">
+              <ol className="m-0 space-y-1.5 p-0">
                 {board.queueTop.map((q, i) => (
                   <li
                     key={q.id}
-                    className="flex items-baseline justify-between gap-3 border-b border-[#2a2218]/8 py-1.5 text-sm last:border-0"
+                    className="flex list-none items-baseline justify-between gap-3 border-b border-[var(--line)] py-1.5 text-sm last:border-0"
                   >
                     <button
                       type="button"
-                      className="text-left text-[#5a4d3e] hover:text-[#1c1712]"
+                      className="text-left font-bold text-[var(--muted-ink)] hover:text-[var(--ink)]"
                       onClick={() => setSelectedId(q.id)}
                     >
-                      <span className="font-mono text-xs">{i + 1}.</span>{" "}
-                      {q.title}
-                      <span className="ml-2 font-mono text-[10px] uppercase tracking-wide text-[#8a5a12]">
+                      <span className="tabular-nums text-xs">{i + 1}.</span> {q.title}
+                      <span className="ml-2 text-[10px] font-extrabold uppercase tracking-wide text-[#9a3412]/80">
                         {q.lane}
                       </span>
                     </button>
-                    <span className="shrink-0 font-mono text-xs text-[#2a2218]">
+                    <span className="shrink-0 tabular-nums text-xs font-extrabold text-[var(--ink)]">
                       {q.priority}
                     </span>
                   </li>
@@ -505,30 +486,31 @@ export function Desk() {
         </section>
 
         {selected ? (
-          <section className="rounded-xl border border-[#2a2218]/15 bg-[#fffdf8]/90 p-4 shadow-[0_24px_60px_-36px_rgba(42,34,24,0.65)] sm:p-6">
+          <section className="k12-card animate-in fade-in slide-in-from-right-2 duration-400 p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-2xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className={`${kindTone(selected.kind)} border-0`}>
-                    {kindLabel(selected.kind)}
-                  </Badge>
-                  {selected.lane ? (
-                    <Badge className="border-0 bg-[#2a2218]/10 text-[#2a2218]">
-                      {laneLabel(selected.lane)}
-                    </Badge>
-                  ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Chip>{kindLabel(selected.kind)}</Chip>
+                  {selected.lane ? <Chip soft>{laneLabel(selected.lane)}</Chip> : null}
                 </div>
-                <h1 className="mt-3 font-[family-name:var(--font-fraunces)] text-3xl leading-tight text-[#1c1712] sm:text-4xl">
+                <h2 className="mt-3 text-[1.7rem] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] sm:text-[2rem]">
                   {selected.title}
-                </h1>
-                <p className="mt-2 text-base text-[#4a3f32]">{selected.kicker}</p>
+                </h2>
+                <p className="mt-2 text-base font-bold text-[var(--muted-ink)]">
+                  {selected.kicker}
+                </p>
               </div>
-              <Button onClick={copyBrief} className="rounded-md">
+              <button
+                type="button"
+                className="k12-pill"
+                data-active="true"
+                onClick={copyBrief}
+              >
                 {copied ? "Copied" : "Copy brief"}
-              </Button>
+              </button>
             </div>
 
-            <p className="mt-5 text-[15px] leading-relaxed text-[#2a2218]">
+            <p className="mt-5 text-[15px] font-bold leading-relaxed text-[var(--ink)]">
               {selected.summary}
             </p>
 
@@ -538,33 +520,32 @@ export function Desk() {
               <LensPanel lens={selected.meter} />
             </div>
 
-            <div className="mt-6 grid gap-4 border-t border-[#2a2218]/10 pt-5 sm:grid-cols-2">
+            <div className="mt-6 grid gap-4 border-t border-[var(--line)] pt-5 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
+                <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--muted-ink)]">
                   Ask
                 </p>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#1c1712]">
+                <p className="mt-2 text-[15px] font-bold leading-relaxed text-[var(--ink)]">
                   {selected.ask}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
+                <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--muted-ink)]">
                   Who can still answer
                 </p>
-                <p className="mt-2 text-[15px] font-medium text-[#1c1712]">
+                <p className="mt-2 text-[15px] font-extrabold text-[var(--ink)]">
                   {selected.who}
                 </p>
-                <p className="mt-1 text-sm leading-relaxed text-[#4a3f32]">
+                <p className="mt-1 text-sm font-bold leading-relaxed text-[var(--muted-ink)]">
                   {selected.whoDetail}
                 </p>
-                <p className="mt-3 text-sm text-[#5a4d3e]">
-                  <span className="font-medium text-[#2a2218]">Window:</span>{" "}
-                  {selected.window}
+                <p className="mt-3 text-sm font-bold text-[var(--muted-ink)]">
+                  <span className="text-[var(--ink)]">Window:</span> {selected.window}
                 </p>
               </div>
             </div>
 
-            <div className="mt-6 grid gap-3 border-t border-[#2a2218]/10 pt-5 sm:grid-cols-3">
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
               <Metric label="Students" value={num(selected.students)} />
               <Metric
                 label="Student-hours"
@@ -578,22 +559,20 @@ export function Desk() {
               />
             </div>
 
-            <div className="mt-6 border-t border-[#2a2218]/10 pt-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
+            <div className="mt-6 border-t border-[var(--line)] pt-5">
+              <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--muted-ink)]">
                 Sources · computed from
               </p>
-              <p className="mt-2 font-mono text-xs text-[#5a4d3e]">
+              <p className="mt-2 text-xs font-bold text-[var(--muted-ink)]">
                 {selected.computedFrom.join(" · ")}
               </p>
               <ul className="mt-3 space-y-2">
                 {selected.sources.map((source) => (
                   <li
                     key={`${source.label}-${source.detail}`}
-                    className="text-sm leading-relaxed text-[#4a3f32]"
+                    className="text-sm font-bold leading-relaxed text-[var(--muted-ink)]"
                   >
-                    <span className="font-medium text-[#1c1712]">
-                      {source.label}.
-                    </span>{" "}
+                    <span className="text-[var(--ink)]">{source.label}.</span>{" "}
                     {source.detail}
                     {source.href ? (
                       <>
@@ -602,7 +581,7 @@ export function Desk() {
                           href={source.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="underline decoration-[#2a2218]/30 underline-offset-2 hover:decoration-[#2a2218]"
+                          className="underline decoration-[rgba(44,36,28,0.3)] underline-offset-2 hover:decoration-[var(--ink)]"
                         >
                           Open
                         </a>
@@ -613,13 +592,34 @@ export function Desk() {
               </ul>
             </div>
 
-            <p className="mt-8 border-t border-[#2a2218]/10 pt-4 font-[family-name:var(--font-fraunces)] text-lg text-[#1c1712]">
+            <p className="mt-8 border-t border-[var(--line)] pt-4 text-center text-lg font-extrabold text-[var(--ink)]">
               {product.close}
             </p>
           </section>
         ) : null}
       </main>
     </div>
+  );
+}
+
+function ShellNav({ current }: { current: "health" | "desk" }) {
+  return (
+    <nav className="k12-top-nav" aria-label="K12-Connect">
+      <a className="k12-nav-brand" href="/prototype/index.html">
+        K12-Connect
+      </a>
+      <div className="k12-nav-links">
+        <a
+          href="/prototype/index.html"
+          aria-current={current === "health" ? "page" : undefined}
+        >
+          School health
+        </a>
+        <a href="/desk" aria-current={current === "desk" ? "page" : undefined}>
+          Capital desk
+        </a>
+      </div>
+    </nav>
   );
 }
 
@@ -633,14 +633,16 @@ function Stat({
   detail: string;
 }) {
   return (
-    <div className="rounded-lg border border-[#2a2218]/12 bg-[#fffdf8]/75 px-4 py-3">
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5a4d3e]">
+    <div className="rounded-[28px] bg-white/75 px-4 py-3 shadow-[0_8px_20px_rgba(90,48,16,0.08)]">
+      <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-[var(--muted-ink)]">
         {label}
       </p>
-      <p className="mt-1 font-[family-name:var(--font-fraunces)] text-2xl text-[#1c1712]">
+      <p className="mt-1 text-2xl font-extrabold tracking-[-0.02em] text-[var(--ink)]">
         {value}
       </p>
-      <p className="mt-1 text-sm leading-snug text-[#5a4d3e]">{detail}</p>
+      <p className="mt-1 text-sm font-bold leading-snug text-[var(--muted-ink)]">
+        {detail}
+      </p>
     </div>
   );
 }
@@ -653,8 +655,8 @@ function SidePanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-[#2a2218]/12 bg-[#fffdf8]/80 p-3">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
+    <div className="k12-card p-4">
+      <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[var(--muted-ink)]">
         {title}
       </p>
       <div className="mt-2">{children}</div>
@@ -662,46 +664,75 @@ function SidePanel({
   );
 }
 
+function Chip({
+  children,
+  soft,
+  accent,
+}: {
+  children: React.ReactNode;
+  soft?: boolean;
+  accent?: boolean;
+}) {
+  const tone = accent
+    ? "bg-[#1f4d45] text-[#f3faf7]"
+    : soft
+      ? "bg-[rgba(44,36,28,0.08)] text-[var(--ink)]"
+      : "bg-[#ff9a62]/25 text-[#7a2a12]";
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-extrabold ${tone}`}
+    >
+      {children}
+    </span>
+  );
+}
+
 function MiniLens({ state, label }: { state: LensState; label: string }) {
   const color =
     state === "gap"
-      ? "bg-[#8c3b24] text-[#f8f1e8]"
+      ? "bg-[#ffe8e0] text-[#7a2a12]"
       : state === "check"
-        ? "bg-[#8a5a12] text-[#fbf6ea]"
-        : "bg-[#3e4f2a] text-[#f4f8ef]";
+        ? "bg-[#fff0d4] text-[#7a4a10]"
+        : "bg-[#e5f5ec] text-[#1f4d45]";
   return (
     <span
-      className={`inline-flex h-6 min-w-6 items-center justify-center rounded px-1.5 font-mono text-[10px] font-semibold ${color}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-extrabold ${color}`}
       title={`${label}: ${lensWord(state)}`}
     >
-      {label}:{lensWord(state)[0]}
+      {label}: {lensWord(state)}
     </span>
   );
 }
 
 function LensPanel({ lens }: { lens: Lens }) {
+  const tone =
+    lens.state === "gap"
+      ? "border-[#f0c4b4] bg-[#fff5f1]"
+      : lens.state === "check"
+        ? "border-[#f0d9a8] bg-[#fffaf0]"
+        : "border-[#c5e6d4] bg-[#f3fbf6]";
   return (
-    <div className={`rounded-lg border p-3 ${lensTone(lens.state)}`}>
+    <div className={`rounded-[28px] border p-3 ${tone}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="font-[family-name:var(--font-fraunces)] text-lg">
-          {lens.title}
-        </p>
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em]">
+        <p className="text-lg font-extrabold tracking-[-0.02em]">{lens.title}</p>
+        <span className="text-[10px] font-extrabold uppercase tracking-[0.1em]">
           {lensWord(lens.state)}
         </span>
       </div>
-      <p className="mt-2 text-sm leading-relaxed opacity-95">{lens.body}</p>
+      <p className="mt-2 text-sm font-bold leading-relaxed opacity-95">{lens.body}</p>
     </div>
   );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md bg-[#2a2218]/4 px-3 py-2">
-      <p className="text-[11px] uppercase tracking-[0.12em] text-[#5a4d3e]">
+    <div className="rounded-[28px] bg-[#f3ebe4] px-3 py-2">
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--muted-ink)]">
         {label}
       </p>
-      <p className="mt-1 font-mono text-sm text-[#1c1712]">{value}</p>
+      <p className="mt-1 text-sm font-extrabold tabular-nums text-[var(--ink)]">
+        {value}
+      </p>
     </div>
   );
 }
