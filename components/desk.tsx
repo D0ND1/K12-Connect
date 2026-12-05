@@ -1,36 +1,81 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  board,
-  builtOn,
-  cases,
-  district,
-  money,
-  num,
-  pitch,
-  type LensState,
-  type SchoolCase,
-} from "@/lib/cases";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+type LensState = "gap" | "check" | "holds";
+
+type Lens = { state: LensState; title: string; body: string };
+
+type Brief = {
+  id: string;
+  kind: "building" | "district" | "trap";
+  pin?: boolean;
+  title: string;
+  kicker: string;
+  summary: string;
+  ask: string;
+  window: string;
+  students: number;
+  studentHours: number;
+  lowIncomePct: number | null;
+  who: string;
+  whoDetail: string;
+  promise: Lens;
+  kids: Lens;
+  meter: Lens;
+  sources: { label: string; href?: string; detail: string }[];
+  computedFrom: string[];
+};
+
+type BoardRow = {
+  id: string;
+  name: string;
+  students: number;
+  studentHours: number;
+  severity: number;
+  air: string | null;
+  boilers: string | null;
+  lowIncomePct: number | null;
+};
+
+type Payload = {
+  product: {
+    name: string;
+    line: string;
+    close: string;
+    builtOn: string;
+    district: {
+      students: number;
+      unnamedTotal: number;
+      unnamedTitle: string;
+      eventMapPresent: boolean;
+      eventMapEducationDeduped: number;
+      medianEui: number;
+    };
+  };
+  briefs: Brief[];
+  board: BoardRow[];
+};
 
 type FilterId = "all" | "building" | "district" | "trap";
 type SortId = "pin" | "hours" | "students" | "income";
 
-const FILTERS: { id: FilterId; label: string }[] = [
-  { id: "all", label: "Full brief" },
-  { id: "building", label: "Buildings" },
-  { id: "district", label: "District" },
-  { id: "trap", label: "Trap (demo only)" },
-];
+function money(n: number): string {
+  if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
+  if (n >= 1_000_000) {
+    const m = Math.round((n / 1_000_000) * 100) / 100;
+    if (Number.isInteger(m)) return `$${m.toFixed(0)}M`;
+    return `$${m.toFixed(2).replace(/0$/, "")}M`;
+  }
+  if (n >= 1000) return `$${Math.round(n / 1000)}k`;
+  return `$${n.toLocaleString("en-US")}`;
+}
 
-const SORTS: { id: SortId; label: string }[] = [
-  { id: "pin", label: "By blend" },
-  { id: "hours", label: "By student-hours" },
-  { id: "students", label: "By enrollment" },
-  { id: "income", label: "By low-income %" },
-];
+function num(n: number): string {
+  return n.toLocaleString("en-US");
+}
 
 function lensTone(state: LensState) {
   if (state === "gap") return "border-[#8c3b24]/40 bg-[#f8efe8] text-[#5c2414]";
@@ -44,45 +89,22 @@ function lensWord(state: LensState) {
   return "Holds";
 }
 
-function kindTone(kind: SchoolCase["kind"]) {
+function kindTone(kind: Brief["kind"]) {
   if (kind === "trap") return "bg-[#3f3a36] text-[#f6f1ea]";
   if (kind === "district") return "bg-[#1f4d45] text-[#f3faf7]";
   return "bg-[#8c3b24] text-[#f8f1e8]";
 }
 
-function kindLabel(kind: SchoolCase["kind"]) {
+function kindLabel(kind: Brief["kind"]) {
   if (kind === "trap") return "Trap";
   if (kind === "district") return "District";
   return "Building";
 }
 
-function passes(item: SchoolCase, filter: FilterId) {
-  if (filter === "all") return true;
-  return item.kind === filter;
-}
-
-function sortCases(list: SchoolCase[], sort: SortId) {
-  const next = [...list];
-  next.sort((a, b) => {
-    if (sort === "pin") {
-      if (Boolean(a.pin) !== Boolean(b.pin)) return a.pin ? -1 : 1;
-      if (a.kind !== b.kind) {
-        const order = { building: 0, district: 1, trap: 2 };
-        return order[a.kind] - order[b.kind];
-      }
-      return b.studentHours - a.studentHours;
-    }
-    if (sort === "hours") return b.studentHours - a.studentHours;
-    if (sort === "students") return b.students - a.students;
-    return (b.lowIncomePct ?? -1) - (a.lowIncomePct ?? -1);
-  });
-  return next;
-}
-
-function briefFor(item: SchoolCase) {
+function briefText(product: Payload["product"], item: Brief) {
   return [
-    "BRIEF — three-lens case memo",
-    `Checked: ${builtOn}`,
+    `${product.name} — three-lens case memo`,
+    `Checked: ${product.builtOn}`,
     "",
     item.title,
     item.kicker,
@@ -109,41 +131,108 @@ function briefFor(item: SchoolCase) {
     "METER",
     `[${lensWord(item.meter.state)}] ${item.meter.body}`,
     "",
+    "COMPUTED FROM",
+    item.computedFrom.join(", "),
+    "",
     "SOURCES",
     ...item.sources.map((s) =>
       s.href ? `- ${s.label}: ${s.detail} (${s.href})` : `- ${s.label}: ${s.detail}`,
     ),
     "",
-    pitch.close,
+    product.close,
   ]
     .filter((line) => line != null)
     .join("\n");
 }
 
 export function Desk() {
+  const [data, setData] = useState<Payload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterId>("all");
   const [sort, setSort] = useState<SortId>("pin");
-  const [selectedId, setSelectedId] = useState(cases[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
-  const visible = useMemo(
-    () => sortCases(cases.filter((c) => passes(c, filter)), sort),
-    [filter, sort],
-  );
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await fetch("/api/briefs");
+        if (!res.ok) throw new Error(`API ${res.status}`);
+        const json = (await res.json()) as Payload;
+        if (cancelled) return;
+        setData(json);
+        setSelectedId(json.briefs.find((b) => b.pin)?.id || json.briefs[0]?.id || "");
+        setError(null);
+      } catch (e) {
+        if (!cancelled) {
+          setError(e instanceof Error ? e.message : "Failed to load briefs");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const visible = useMemo(() => {
+    if (!data) return [];
+    let list = data.briefs.filter((b) => filter === "all" || b.kind === filter);
+    list = [...list].sort((a, b) => {
+      if (sort === "pin") {
+        if (Boolean(a.pin) !== Boolean(b.pin)) return a.pin ? -1 : 1;
+        const order = { building: 0, district: 1, trap: 2 } as const;
+        if (a.kind !== b.kind) return order[a.kind] - order[b.kind];
+        return b.studentHours - a.studentHours;
+      }
+      if (sort === "hours") return b.studentHours - a.studentHours;
+      if (sort === "students") return b.students - a.students;
+      return (b.lowIncomePct ?? -1) - (a.lowIncomePct ?? -1);
+    });
+    return list;
+  }, [data, filter, sort]);
 
   const selected =
-    visible.find((c) => c.id === selectedId) ?? visible[0] ?? cases[0];
+    visible.find((c) => c.id === selectedId) ?? visible[0] ?? null;
 
   async function copyBrief() {
-    if (!selected) return;
+    if (!data || !selected) return;
     try {
-      await navigator.clipboard.writeText(briefFor(selected));
+      await navigator.clipboard.writeText(briefText(data.product, selected));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
   }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-full items-center justify-center bg-[#f7f1e6] text-[#4a3f32]">
+        <p className="font-[family-name:var(--font-fraunces)] text-2xl">
+          Connecting Boston school ledgers…
+        </p>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex min-h-full flex-col items-center justify-center gap-3 bg-[#f7f1e6] px-6 text-center text-[#5c2414]">
+        <p className="font-[family-name:var(--font-fraunces)] text-2xl">
+          K12-Connect could not load the live brief API.
+        </p>
+        <p className="max-w-md text-sm">{error}</p>
+        <Button onClick={() => window.location.reload()}>Retry</Button>
+      </div>
+    );
+  }
+
+  const { product, board } = data;
 
   return (
     <div className="relative min-h-full overflow-hidden bg-[radial-gradient(120%_80%_at_10%_-10%,#f3e6d4_0%,transparent_55%),radial-gradient(90%_70%_at_100%_0%,#d9e4dc_0%,transparent_45%),linear-gradient(180deg,#f7f1e6_0%,#efe6d6_40%,#e7ecdf_100%)] text-[#2a2218]">
@@ -161,33 +250,39 @@ export function Desk() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-3xl">
               <p className="font-[family-name:var(--font-fraunces)] text-5xl font-semibold tracking-tight text-[#1c1712] sm:text-6xl">
-                BRIEF
+                {product.name}
               </p>
               <p className="mt-3 max-w-2xl text-lg leading-snug text-[#4a3f32] sm:text-xl">
-                {pitch.line}
+                {product.line}
               </p>
             </div>
             <div className="text-right text-sm text-[#5a4d3e]">
-              <p className="font-medium">K12-Connect · Schools</p>
-              <p className="font-mono text-xs tracking-wide">Checked {builtOn}</p>
+              <p className="font-medium">Live from schools.sqlite</p>
+              <p className="font-mono text-xs tracking-wide">
+                Checked {product.builtOn}
+              </p>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <Stat
               label="Promise"
-              value={money(district.unnamed.adoptedTotal)}
-              detail="unnamed facilities line still without a school"
+              value={money(product.district.unnamedTotal)}
+              detail={
+                product.district.eventMapPresent
+                  ? "unnamed facilities line still on the event map"
+                  : "unnamed facilities line missing from the event map"
+              }
             />
             <Stat
               label="Kids"
-              value={num(district.students)}
-              detail="BPS students in 2026 · weight × severity = student-hours"
+              value={num(product.district.students)}
+              detail="BPS students 2026 · weight × severity = student-hours"
             />
             <Stat
               label="Meter"
-              value={`${district.medianEui}`}
-              detail="median BERDO school EUI 2023 · flag, don’t invent"
+              value={`${product.district.medianEui}`}
+              detail="median school site EUI 2023 · flag, don’t invent"
             />
           </div>
         </div>
@@ -196,31 +291,45 @@ export function Desk() {
       <main className="relative mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.35fr)] lg:px-8 lg:py-8">
         <section className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
+            {(
+              [
+                ["all", "Full brief"],
+                ["building", "Buildings"],
+                ["district", "District"],
+                ["trap", "Trap (demo only)"],
+              ] as const
+            ).map(([id, label]) => (
               <Button
-                key={f.id}
+                key={id}
                 size="sm"
-                variant={filter === f.id ? "default" : "outline"}
-                onClick={() => setFilter(f.id)}
+                variant={filter === id ? "default" : "outline"}
+                onClick={() => setFilter(id)}
                 className="rounded-md"
               >
-                {f.label}
+                {label}
               </Button>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            {SORTS.map((s) => (
+            {(
+              [
+                ["pin", "By blend"],
+                ["hours", "By student-hours"],
+                ["students", "By enrollment"],
+                ["income", "By low-income %"],
+              ] as const
+            ).map(([id, label]) => (
               <button
-                key={s.id}
+                key={id}
                 type="button"
-                onClick={() => setSort(s.id)}
+                onClick={() => setSort(id)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  sort === s.id
+                  sort === id
                     ? "bg-[#2a2218] text-[#f7f1e6]"
                     : "bg-[#2a2218]/6 text-[#4a3f32] hover:bg-[#2a2218]/10"
                 }`}
               >
-                {s.label}
+                {label}
               </button>
             ))}
           </div>
@@ -276,10 +385,12 @@ export function Desk() {
 
           <div className="rounded-lg border border-[#2a2218]/12 bg-[#fffdf8]/80 p-3">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
-              Student-hours board
+              Student-hours board · live API
             </p>
             <p className="mt-1 text-sm text-[#4a3f32]">
-              Enrollment × 2016 system severity. Latin leads because the building hits thousands of kids — Mel King still pins the brief because promise + equity + calendar collide.
+              Enrollment × 2016 system severity from{" "}
+              <code className="font-mono text-xs">/api/student-hours</code>. Latin
+              leads the math; Mel King still pins the brief.
             </p>
             <ol className="mt-3 space-y-1.5">
               {board.slice(0, 6).map((row, i) => (
@@ -375,12 +486,20 @@ export function Desk() {
 
             <div className="mt-6 border-t border-[#2a2218]/10 pt-5">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a4d3e]">
-                Sources
+                Sources · computed from
+              </p>
+              <p className="mt-2 font-mono text-xs text-[#5a4d3e]">
+                {selected.computedFrom.join(" · ")}
               </p>
               <ul className="mt-3 space-y-2">
                 {selected.sources.map((source) => (
-                  <li key={source.label} className="text-sm leading-relaxed text-[#4a3f32]">
-                    <span className="font-medium text-[#1c1712]">{source.label}.</span>{" "}
+                  <li
+                    key={source.label}
+                    className="text-sm leading-relaxed text-[#4a3f32]"
+                  >
+                    <span className="font-medium text-[#1c1712]">
+                      {source.label}.
+                    </span>{" "}
                     {source.detail}
                     {source.href ? (
                       <>
@@ -401,7 +520,7 @@ export function Desk() {
             </div>
 
             <p className="mt-8 border-t border-[#2a2218]/10 pt-4 font-[family-name:var(--font-fraunces)] text-lg text-[#1c1712]">
-              {pitch.close}
+              {product.close}
             </p>
           </section>
         ) : null}
@@ -449,15 +568,13 @@ function MiniLens({ state, label }: { state: LensState; label: string }) {
   );
 }
 
-function LensPanel({
-  lens,
-}: {
-  lens: { state: LensState; title: string; body: string };
-}) {
+function LensPanel({ lens }: { lens: Lens }) {
   return (
     <div className={`rounded-lg border p-3 ${lensTone(lens.state)}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="font-[family-name:var(--font-fraunces)] text-lg">{lens.title}</p>
+        <p className="font-[family-name:var(--font-fraunces)] text-lg">
+          {lens.title}
+        </p>
         <span className="font-mono text-[10px] uppercase tracking-[0.14em]">
           {lensWord(lens.state)}
         </span>
@@ -470,7 +587,9 @@ function LensPanel({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md bg-[#2a2218]/4 px-3 py-2">
-      <p className="text-[11px] uppercase tracking-[0.12em] text-[#5a4d3e]">{label}</p>
+      <p className="text-[11px] uppercase tracking-[0.12em] text-[#5a4d3e]">
+        {label}
+      </p>
       <p className="mt-1 font-mono text-sm text-[#1c1712]">{value}</p>
     </div>
   );

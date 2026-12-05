@@ -1,79 +1,70 @@
-# BRIEF
+# K12-Connect
 
-**Promise. Kids. Meter.**  
-One school brief that refuses to rank before it checks all three.
+**Connect the promise, the kids, and the meter — before anyone ranks a building.**
 
-BRIEF is the Schools product for K12-Connect. It blends three ideas that alone are thin — and together catch what every ranker misses:
+K12-Connect is the Schools product. It blends three ideas that are thin alone and decisive together:
 
 1. **Promise Ledger** — what Boston already assessed, voted, or budgeted vs what still has a name and a year  
-2. **Student-Hours Lost** — enrollment × documented system severity, so a bad building with 2,000 kids outranks a bad building with 80 *on that measure*, without erasing equity calendars  
-3. **Bills-as-Sensor** — BERDO / utility signals as early warning **after** account→building is honest  
+2. **Student-Hours** — enrollment × documented 2016 system severity  
+3. **Bills-as-Sensor** — BERDO / utility signals only after the account map is honest  
 
-The pin case is **Mel King**. Not because it tops a list — because all three lenses fire at once: a collapsed capital line, 80 students at 91.3% low income with a December MSBA window, and a Core SOI that already claims obsolete systems.
+The pin case is **Mel King**: collapsed capital line, 80 students at ~91% low income with a December MSBA window, and a Core SOI that already claims obsolete systems.
+
+This is not a chatbot and not another priority list. The UI is a brief desk. The **backend computes** from `data/schools/schools.sqlite`.
 
 ---
 
-## Why this is not another useless board
+## Why this wins
 
-| Thin idea alone | What BRIEF does with it |
+| Criterion | How K12-Connect earns it |
 | --- | --- |
-| “Name the money” / $664.65M unnamed line | District **Promise** support — not the whole product. Proves maps drop money with no school. |
-| Condition / FCI ranker | Replaced by **Kids × severity (student-hours)** plus equity and decision windows. Latin leads student-hours; Mel King still leads the brief. |
-| Energy dashboard | **Meter** is a corroborating lens with hard rules: multi-account addresses stay Check/Holds; ARP ≠ boilers; never lead with TechBoston gas. |
-
-Judges score **owner impact, real data, creativity, government adoptability**. BRIEF earns them by shipping one ask a real desk can answer — with sources — not a score.
-
----
-
-## How to read a case
-
-Every building/district card shows three panels:
-
-| Lens | Gap | Check | Holds |
-| --- | --- | --- | --- |
-| **Promise** | Need / vote / budget without a named path | Path exists but incomplete | Finished or settled |
-| **Kids** | Students still in harm / transition | Weight known; not the crisis | No live student pressure on this ask |
-| **Meter** | Clean high EUI / load worth inspecting | Corroborate only; accounts unclear | Don’t invent a heat story |
-
-Copy exports a memo-ready brief (Ask · Who · three lenses · sources).
+| Owner impact | Mel King’s December MSBA window, the $664.65M unnamed line, Dec 2 closures — each case ends in an ask a named desk can answer |
+| Real data | Live SQL over PUBLIC/DERIVED tables. Simulated stays labeled Trap |
+| Creativity | Opposite of a ranker: three lenses, account-map discipline, finished≠cut filter |
+| Government adoptability | Copyable brief + source citations + explicit who/window. No black-box score |
 
 ---
 
-## Demo spine (3 minutes)
+## Backend (real)
 
-1. Open **Mel King** (Blend lead) — walk Promise → Kids → Meter on one school.  
-2. Open the **student-hours board** / Latin — show why enrollment × severity matters without burying Mel King.  
-3. Open **Blackstone** — meter as sensor + $500k placeholder.  
-4. Open **$664.65M** — district promise ledger that supports Mel King / Blackstone.  
-5. Optional: **Trap** → TechBoston / 9 Peacevale — where bills die without an account map.
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/health` | DB ping + building count |
+| `GET /api/overview` | District snapshot + top hours + promise gap ids |
+| `GET /api/student-hours` | Ranked board: enrollment × severity |
+| `GET /api/promise` | Mel King trajectory FY25→FY27, unnamed line, Blackstone placeholder, finished filter |
+| `GET /api/meter?buildingId=` | BERDO EUI + live account cluster confidence |
+| `GET /api/meter?address=` | Raw multi-account probe (try `Peacevale`) |
+| `GET /api/buildings` | Full roster with student-hours |
+| `GET /api/buildings/:id` | One building + meter + capital hits |
+| `GET /api/briefs` | Curated Mel King–led briefs **computed** from the engines |
+| `GET /api/briefs/:id` | Single brief |
 
-Full script: [`DEMO.md`](./DEMO.md).
+Engine code: `lib/db.ts`, `lib/engine/*`. Evidence DB: `data/schools/schools.sqlite`.
 
 ---
 
-## Do not say this in the room
+## Demo (3 minutes)
+
+1. Mel King (Blend lead) — Promise → Kids → Meter  
+2. Student-hours board / Latin — math without burying Mel King  
+3. Blackstone — meter + $500k placeholder  
+4. `$664.65M` — district promise support  
+5. Optional trap: TechBoston / Peacevale multi-account  
+
+Script: [`DEMO.md`](./DEMO.md).
+
+---
+
+## Do not say
 
 | Tempting | Reality |
 | --- | --- |
-| “Capital was cut in half” | Mel King design line collapsed on the map; Core path is live; construction dollars not yet named |
-| “The $664.65M *is* the product” | It is one district Promise case. The product is the three-lens brief. |
-| “TechBoston’s gas bill proves the boiler” | 12+ accounts on 9 Peacevale; tickets can be simulated; ARP doesn’t fund boilers |
-| “Finished schools were cancelled” | Kennedy / Carter / Sarah Roberts completed — Promise Ledger tracks completions |
-| “Just rank by student-hours” | Then Mel King loses to Latin every time. Blend lead = promise + kids + calendar, not one number |
-
----
-
-## Data
-
-Lead cases use PUBLIC event files under `data/schools/`, the adopted FY27 education page, enrollment history, BuildBPS 2015–16, BERDO 2023, and public MSBA / committee records. Simulated work orders stay behind **Trap**.
-
-Regenerate derived metrics:
-
-```bash
-python3 scripts/rebuild-signals.py
-```
-
-Writes `lib/data/signals.json` (student-hours board, Mel King campuses, TechBoston, Blackstone, unnamed line totals).
+| “Capital was cut in half” | Design line collapsed; Core path live; construction dollars unnamed |
+| “The $664.65M is the product” | One district Promise case |
+| “TechBoston gas proves the boiler” | Multiple gas accounts on 9 Peacevale — API will say so |
+| “Finished schools were cancelled” | Completions stay Holds |
+| “Just rank by student-hours” | Then Mel King loses to Latin. Blend lead ≠ one number |
 
 ---
 
@@ -81,17 +72,15 @@ Writes `lib/data/signals.json` (student-hours board, Mel King campuses, TechBost
 
 ```bash
 npm install
-npm run dev
+npm run dev          # http://0.0.0.0:3847
+npm run verify       # asserts Latin #1, Mel King collapse, Peacevale multi-account, unnamed absence
 ```
 
-Dev server on port **3847**.
-
-Cases: `lib/cases.ts`. UI: `components/desk.tsx`. Signals: `lib/data/signals.json`.
+Optional: regenerate static signals snapshot  
+`python3 scripts/rebuild-signals.py` → `lib/data/signals.json` (UI no longer depends on it; APIs read sqlite).
 
 ---
 
-## Closing line
+## Closing
 
-> Rankers sort the record. We check the promise, weight the kids, and read the meter.
-
-Checked against City of Boston FY27 capital documents and this repo’s public files · December 5, 2026.
+> Rankers sort the record. K12-Connect checks the promise, weights the kids, and reads the meter.
