@@ -41,17 +41,17 @@ export type SchoolCase = {
     ledger: Lock;
     kids: Lock;
     meter: Lock;
-    sign: Lock;
+    who: Lock;
   };
   sources: Source[];
 };
 
 export const STATUS_LABEL: Record<QueueStatus, string> = {
-  unnamed: "Unnamed money",
-  confirm: "Confirm, then file",
-  transition: "Transition, don't renovate",
-  closed: "Closed correctly",
-  simulated: "Simulated file",
+  unnamed: "Money with no school",
+  confirm: "Needs a status check",
+  transition: "Already voted to close",
+  closed: "Done — not a cut",
+  simulated: "Event planted file",
 };
 
 export const builtOn = "December 5, 2026";
@@ -95,10 +95,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "There is no building on this line, so an energy total cannot justify it. The invoice scan of the public monthly file stays off this card on purpose. A spike only means something after a person confirms which account belongs to which school.",
       },
-      sign: {
+      who: {
         state: "open",
-        title: "Desk",
-        body: "This ask goes to the mayor's budget office, with a copy to the School Committee for the mid-December budget update. Ways and Means opened the FY28 conversation on November 19, 2026. Confirm the posted agenda before citing a day.",
+        title: "Who",
+        body: "Mayor's budget office owns the split. School Committee gets a copy for the mid-December budget update. Ways and Means opened FY28 talk on November 19, 2026 — confirm the posted agenda before naming a day.",
       },
     },
     sources: [
@@ -161,10 +161,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "The statement of interest already says the systems need replacement. That is enough to ask. It is not enough to attach a gas bill. This address history is the kind that carries more than one account, and a spike can be a second meter. The state Accelerated Repair door pays for roofs, windows and doors, and heat pumps. It does not pay for a boiler swap. Mel King is not one of the three schools already in the 2025 heat-pump appropriation. The live path is the Core program this SOI opened.",
       },
-      sign: {
+      who: {
         state: "open",
-        title: "Desk",
-        body: "School Committee vote: April 15, 2026. Council order 2026-0763 passed the same day. BPS has said a senior-study visit already happened and the December MSBA response is the next public fact. Whoever signs this card is recording a question for Stanislaus, not announcing a cut.",
+        title: "Who",
+        body: "School Committee and Council already voted the SOI (April 15, 2026). Next public fact is the MSBA December answer. Until then, ask Stanislaus how Warren Ave sits against the $664.65M line — do not call the design placeholder a cut.",
       },
     },
     sources: [
@@ -232,10 +232,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "These are design-phase Core projects. A utility spike would not change the ask, and it should not be stapled to a feasibility study.",
       },
-      sign: {
+      who: {
         state: "watch",
-        title: "Desk",
-        body: "Sign-off here means a person checked the narrative against the map and agrees the honest status is 'design is named, construction is not yet split out.' Rejecting the card would mean the staffer has a document that already publishes the split. That document should be attached.",
+        title: "Who",
+        body: "Capital planning + mayor's budget office. Honest status today: design is named, construction dollars are not yet split out in public. If someone has a document with the split, that document ends the question.",
       },
     },
     sources: [
@@ -275,7 +275,7 @@ export const cases: SchoolCase[] = [
     desk: {
       who: "Chief of Capital Planning, then the mayor's budget office",
       seat: "Staff can confirm the name match. Only the administration can say the line is funded.",
-      does: "The signer records which of the four names are real buildings with students in them. Money questions route to the budget office with the $664.65 million card.",
+      does: "First confirm which titles are real buildings with students. Money questions go to the budget office with the $664.65M card.",
     },
     locks: {
       ledger: {
@@ -293,10 +293,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "No invoice is attached. Blackstone can be a candidate for the later energy scan once the account map is signed. It is not evidence today.",
       },
-      sign: {
+      who: {
         state: "open",
-        title: "Desk",
-        body: "First signature is a name-match: a staffer confirms what each title points at, the way Mel King had to be tied back to the McKinley campuses. Second signature, if the building is real and still open, is the funding question for the budget office.",
+        title: "Who",
+        body: "Capital planning for the name match (McKinley → Mel King pattern). Budget office for funding if the building is real and still open.",
       },
     },
     sources: [
@@ -349,10 +349,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "An energy spike does not reopen a closure vote. If a receiving school is overcrowded or has a broken system, that shows up as its own card.",
       },
-      sign: {
+      who: {
         state: "open",
-        title: "Desk",
-        body: "Two seats turn over in January 2027. Applications for those seats closed November 13, 2026, and the mayor appoints the replacements. The transition file should be signed before the chair changes, so the next committee inherits a list of receiving schools instead of a debate.",
+        title: "Who",
+        body: "Superintendent owns the transition plan. Committee record sits with Chair Robinson through January 2027. Two seats turn over then — get the receiving-school list on paper before the chair changes.",
       },
     },
     sources: [
@@ -392,7 +392,7 @@ export const cases: SchoolCase[] = [
     desk: {
       who: "Public Facilities Department",
       seat: "The Council already voted the money. PFD spends it, on behalf of the schools.",
-      does: "Staff confirm the scope sentence. They do not re-litigate the appropriation. A signer who has the designer’s scope sheet attaches it and the card closes.",
+      does: "PFD confirms the scope sentence. They do not re-litigate the appropriation. A designer scope sheet ends the Mildred question.",
     },
     locks: {
       ledger: {
@@ -410,10 +410,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "This is the bills-as-a-sensor idea, cut to what the state will co-fund in 2026: roofs, windows and doors, and heat pumps. Boiler replacement is the old Accelerated Repair scope. The full monthly invoice file is the later job. It stays later because a single address can hold several gas accounts, and a 2021 spike at a multi-account address already looked like a scandal on a first pass. TechBoston is that trap. No invoice is evidence until a person signs the account-to-building map. The three schools above are the funded response to bad heating, chosen by the city, on the record.",
       },
-      sign: {
+      who: {
         state: "watch",
-        title: "Desk",
-        body: "One facilities staffer can close this. The question fits in a sentence: is Mildred a heat-pump project, a roof project, or both? The loan order currently says both.",
+        title: "Who",
+        body: "Public Facilities. One sentence: is Mildred heat pumps, roof, or both? The loan order currently says both.",
       },
     },
     sources: [
@@ -471,10 +471,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "Windows and doors are already the scope the state co-funds. An energy bill would be a later check on whether the work changed the building, after invoices exist. It is not a reason to doubt the project now.",
       },
-      sign: {
+      who: {
         state: "watch",
-        title: "Desk",
-        body: "PFD answers once. The reason field is the right place for 'invoices start in January' or 'billing is posted under a different project number.' Either one closes it.",
+        title: "Who",
+        body: "Public Facilities answers once: have invoices started, or is billing under a different project number?",
       },
     },
     sources: [
@@ -509,7 +509,7 @@ export const cases: SchoolCase[] = [
     desk: {
       who: "Boston School Committee",
       seat: "Closures and mergers are the committee's vote. The budget office should not invent a project while that vote is unmade.",
-      does: "Superintendent Skipper would be the one to recommend, if anyone does. Until then the signer is recording 'do not design a renovation against an empty plan.'",
+      does: "Superintendent Skipper would recommend any change. Until then: do not design a renovation against an empty plan.",
     },
     locks: {
       ledger: {
@@ -527,10 +527,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "Do not green-light a boiler or a heat pump from a gas chart while the School Committee has not said the school stays. Energy work follows the decision. It does not lead it.",
       },
-      sign: {
+      who: {
         state: "watch",
-        title: "Desk",
-        body: "Address it to the committee clerk so it sits with the facilities record, not in a capital spreadsheet. Chair Robinson's term ends January 2027. A one-sentence status is enough: staying, merging, or not yet decided.",
+        title: "Who",
+        body: "School Committee clerk / facilities record — not a capital spreadsheet. One sentence is enough: staying, merging, or not yet decided. Chair Robinson's term ends January 2027.",
       },
     },
     sources: [
@@ -553,7 +553,7 @@ export const cases: SchoolCase[] = [
     title: "P.J. Kennedy, Carter, and Sarah Roberts",
     summary:
       "The FY27 narrative says these are finished: the P.J. Kennedy addition, the Carter School opening in fall 2026 with the MSBA, and the new Sarah Roberts. None of them has a renovation line on the event map. A search that treats 'missing' as 'cut' will reopen all three.",
-    ask: "Sign them closed, once, with the narrative attached. They stay in the log so the next pass does not file them as disappearances.",
+    ask: "Mark them finished from the city narrative so the next pass does not reopen them as cuts. Keep Kennedy Academy Envelope separate from P.J. Kennedy.",
     window: "Already open. Carter welcomed students in fall 2026. Sarah Roberts is in the 2026 enrollment file. P.J. Kennedy's addition is reported complete.",
     students: 1019,
     studentLabel: "Students in the three schools, 2026",
@@ -564,7 +564,7 @@ export const cases: SchoolCase[] = [
     urgency: 9,
     desk: {
       who: "A capital-planning staffer",
-      seat: "One signature. No committee time.",
+      seat: "Capital planning can close this from the narrative. No committee time.",
       does: "Closes the false alarm. If someone later confuses Kennedy Academy's envelope study with P.J. Kennedy, the log already says they are different projects.",
     },
     locks: {
@@ -583,10 +583,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "Nothing to scan. A new building's first utility year is a baseline, not a finding.",
       },
-      sign: {
+      who: {
         state: "clear",
-        title: "Desk",
-        body: "Sign 'closed correctly.' The reason can be a sentence from the narrative. After that, these schools leave the open queue and remain searchable in the log.",
+        title: "Who",
+        body: "Capital planning. Mark them finished from the narrative so the next pass does not reopen them as cuts. Kennedy Academy Envelope is a different school.",
       },
     },
     sources: [
@@ -620,8 +620,8 @@ export const cases: SchoolCase[] = [
     urgency: 10,
     desk: {
       who: "A facilities staffer, and only after the live system is checked",
-      seat: "Sign-off exists so a simulated finding cannot be published as a district fact.",
-      does: "The signer writes either 'not in the live work-order system' or 'matches the live system, open a heat-pump or Core ask.' Both are useful. A gas-bill screenshot is not.",
+      seat: "Simulated work orders are not city publications.",
+      does: "Check the live system before using TechBoston as evidence. Useful answers: not in live WOs, or matches live WOs → heat-pump / Core path. A gas-bill screenshot is not useful.",
     },
     locks: {
       ledger: {
@@ -639,10 +639,10 @@ export const cases: SchoolCase[] = [
         title: "Meter",
         body: "Do not use the energy file. The address has carried more than one gas account, including a very large 2021 spike that does not prove a boiler failed. This is the rule the later invoice scan has to obey, written on the card that tempted people to break it.",
       },
-      sign: {
+      who: {
         state: "watch",
-        title: "Desk",
-        body: "Accelerated Repair in this cycle co-funds roofs, windows and doors, and heat pumps. A true boiler failure at this school would follow the Muñiz path or the Mel King path. Sending it down the old boiler-grant path wastes the only state match the building could get.",
+        title: "Who",
+        body: "Facilities / capital planning only after a live WO check. ARP funds roofs, windows/doors, heat pumps — not boilers. Real failure path is Muñiz (heat pump) or Mel King (Core), not an old boiler grant.",
       },
     },
     sources: [
