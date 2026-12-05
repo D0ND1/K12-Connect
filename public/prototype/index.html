@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>K12-Connect · School health</title>
   <link rel="stylesheet" href="styles.css">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
 </head>
 <body>
   <main class="page">
@@ -13,8 +19,17 @@
       <div class="nav-links">
         <a href="/prototype/index.html" aria-current="page">School health</a>
         <a href="/desk">Capital desk</a>
+        <a href="/prototype/integrity.html">Data integrity</a>
       </div>
     </nav>
+    <section class="city-map" aria-labelledby="map-heading">
+      <div class="map-head">
+        <h2 id="map-heading">Boston, at a glance</h2>
+        <p class="map-caption">Same health score as the card below. Tap a dot — nothing else is on the map.</p>
+      </div>
+      <div id="school-map" class="school-map" role="application" aria-label="Boston schools by health score"></div>
+      <ul id="map-legend" class="map-legend"></ul>
+    </section>
     <label class="school-picker">
       <span class="picker-label">School</span>
       <select id="school-select" aria-label="Choose a Boston public school"></select>
@@ -33,6 +48,11 @@
   <dialog id="score-dialog" class="score-dialog" aria-labelledby="score-dialog-title">
     <div id="score-sheet" class="sheet"></div>
   </dialog>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K12-Connect · Data integrity</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .integrity { --good: #1f7a55; --bad: #b3412b; --track: rgba(70, 40, 16, 0.1); }
+    .integrity h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+    .integrity h2 { margin: 30px 8px 6px; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+    .integrity .lede { margin: 0 8px 14px; color: var(--muted); max-width: 44rem; }
+    .score-hero {
+      display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; align-items: center;
+      padding: 26px 26px 24px; border-radius: 36px;
+      background: linear-gradient(165deg, #ffe58a 0%, #ffc14d 46%, #ff9a62 100%);
+      box-shadow: 0 18px 40px rgba(255, 140, 60, 0.28);
+    }
+    .score-big { font-size: clamp(3.6rem, 12vw, 6rem); font-weight: 800; line-height: 0.9; letter-spacing: -0.04em; }
+    .score-hero p { margin: 6px 0 0; max-width: 34rem; }
+    .score-hero .eyebrow { margin: 0 0 4px; }
+    .rows { display: grid; gap: 12px; }
+    .row { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+    .row-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; }
+    .row h3 { margin: 0; font-size: 1.08rem; font-weight: 800; }
+    .row .count { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .row .help { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .meter { height: 12px; margin-top: 10px; border-radius: 999px; background: var(--track); overflow: hidden; }
+    .meter span { display: block; height: 100%; border-radius: 999px; background: var(--good); }
+    .row.low .meter span { background: var(--bad); }
+    .row.low .count { color: var(--bad); }
+    .row details { margin-top: 10px; }
+    .row summary { cursor: pointer; color: var(--bad); font-weight: 800; font-size: 0.92rem; }
+    .row ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.92rem; }
+    .row li { margin: 5px 0; overflow-wrap: anywhere; }
+    .support { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .support .row { padding: 14px 16px; }
+    .support .pct { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .support h3 { margin-top: 6px; font-size: 0.98rem; }
+    .support p { margin: 4px 0 0; color: var(--muted); font-size: 0.86rem; }
+    .plain { margin: 0 8px; padding-left: 20px; color: var(--muted); max-width: 46rem; }
+    .plain li { margin: 6px 0; }
+    @media (max-width: 560px) { .score-hero { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page integrity">
+    <nav class="top-nav" aria-label="K12-Connect">
+      <a class="nav-brand" href="/prototype/index.html">K12-Connect</a>
+      <div class="nav-links">
+        <a href="/prototype/index.html">School health</a>
+        <a href="/desk">Capital desk</a>
+        <a href="/prototype/integrity.html" aria-current="page">Data integrity</a>
+      </div>
+    </nav>
+
+    <section class="score-hero" aria-labelledby="score-title">
+      <div class="score-big" id="score-pct">–</div>
+      <div>
+        <p class="eyebrow">Data integrity</p>
+        <h1 id="score-title">How much of the capital desk can be traced back to the data?</h1>
+        <p id="score-line"></p>
+      </div>
+    </section>
+
+    <h2>What we checked</h2>
+    <p class="lede">Every fact the capital desk shows was re-derived from the source database and marked as holding or not. Lowest scores first. Open a row to see each fact that did not hold.</p>
+    <div class="rows" id="kinds"></div>
+
+    <h2>The data underneath</h2>
+    <p class="lede">These describe the dataset the desk reads, not the desk itself.</p>
+    <div class="support" id="support"></div>
+
+    <h2>Not scored</h2>
+    <ul class="plain" id="not-scored"></ul>
+
+    <p class="note" id="stamp"></p>
+  </main>
+
+  <!-- Rewritten by scripts/integrity-scorecard.py --page. Do not edit by hand. -->
+  <script id="scorecard-data" type="application/json">{
+ "generatedAt": "2026-12-05T18:26:52+00:00",
+ "warehouseVersion": "f521323737",
+ "holds": 79,
+ "checked": 107,
+ "kinds": [
+  {
+   "name": "Desk total matches its source",
+   "help": "Desk-wide totals equal the figure in the source they are drawn from.",
+   "holds": 0,
+   "checked": 2,
+   "fails": [
+    "students: desk 47,703, DESE district 44,416",
+    "FY27 school capital: app $611,659,398, one budget per BPS project number $579,188,087"
+   ]
+  },
+  {
+   "name": "Budget change is one project",
+   "help": "When the desk says a budget collapsed or grew, both numbers are the same project.",
+   "holds": 9,
+   "checked": 18,
+   "fails": [
+    "collapse: “Building Envelope Repairs at Various Schools” compared with “BPS Building Reprogramming” (FY25 $54.0M → FY27 $10.0M (-81.5%))",
+    "collapse: “Dorchester Field House Site Improvements” compared with “UP Academy Dorchester” (FY25 $4.60M → FY27 $2.00M (-56.5%))",
+    "grow: “Madison Park Technical Vocational High School Design” compared with “Madison Park Fire Pumps” (FY25 $2.77M → FY27 $100.0M (+3516.6%))",
+    "grow: “Bathroom Improvements at Various Schools” compared with “Accessibility Improvements” (FY25 $950k → FY27 $27.0M (+2742.1%))",
+    "grow: “Renew Boston Trust Phase 3C” compared with “East Boston School Study” (FY25 $500k → FY27 $25.2M (+4938.5%))",
+    "grow: “Roof Repairs at Various Schools” compared with “Mendell School Roof” (FY25 $50k → FY27 $10.0M (+19900%))",
+    "grow: “Pool Upgrades and Repairs at Various Schools” compared with “Holland School Pool” (FY25 $2.00M → FY27 $10.0M (+400%))",
+    "grow: “Building Envelope Repairs at Various Schools” compared with “Cleveland Building Renovation” (FY25 $2.15M → FY27 $10.0M (+365.1%))",
+    "grow: “School Yard Improvements” compared with “O'Donnell School Yard Improvements” (FY25 $700k → FY27 $6.00M (+757.1%))"
+   ]
+  },
+  {
+   "name": "Student count matches DESE",
+   "help": "The students shown on an item are the state's count for the school that is really at that building.",
+   "holds": 25,
+   "checked": 37,
+   "fails": [
+    "frontier: Melvin H. King South End Academy — desk 80, DESE 80 for Melvin H. King South End Academy; that school is 2.8 km from BPS-097",
+    "collapse: Mel King Academy Design — desk 240, DESE 80 for Melvin H. King South End Academy; that school is 2.8 km from BPS-097",
+    "collapse: West Roxbury Education Complex — desk 1581, DESE 524 for Lyndon K-8 School",
+    "collapse: Allston Elementary School Design — desk 618, DESE 296 for Gardner Pilot Academy",
+    "collapse: Ruth Batson Academy — desk 584, DESE 584 for Ruth Batson Academy; that school is 8.7 km from BPS-110A",
+    "grow: Brighton High School — desk 1564, DESE 609 for Brighton High School",
+    "debt: Melvin H. King South End Academy — desk 240, DESE 80 for Melvin H. King South End Academy; that school is 2.8 km from BPS-097",
+    "debt: Murphy K-8 School — desk 833, DESE 833 for Murphy K-8 School; that school is 4.4 km from BPS-051",
+    "meter_hold: Murphy K-8 School — desk 833, DESE 833 for Murphy K-8 School; that school is 4.4 km from BPS-051",
+    "Charlestown High — closure transition: desk 400, DESE 646",
+    "Greater Egleston — closure transition: desk 250, DESE 53",
+    "East Boston EEC — closure transition: desk 188, DESE 139"
+   ]
+  },
+  {
+   "name": "Meter count is this address only",
+   "help": "Utility accounts counted for a building are at its own street number.",
+   "holds": 6,
+   "checked": 8,
+   "fails": [
+    "Condon K-8 School (200 D St South Boston): desk gas=0 utility=0; at number 200: gas=0 utility=0",
+    "Murphy K-8 School (215 Dorchester St South Boston): desk gas=16 utility=34; at number 215: gas=6 utility=12"
+   ]
+  },
+  {
+   "name": "“Finished” project was in construction",
+   "help": "A project labelled finished was last listed as in construction.",
+   "holds": 6,
+   "checked": 8,
+   "fails": [
+    "Exterior Grounds Improvements: last status “Annual Program”",
+    "Long-term Facilities Improvements: last status “New Project”"
+   ]
+  },
+  {
+   "name": "Condition score uses the building's record",
+   "help": "The severity shown comes from that building's own 2015-16 survey record.",
+   "holds": 33,
+   "checked": 34,
+   "fails": [
+    "collapse: Ruth Batson Academy (BPS-110A) — desk severity 1, BuildBPS gives 2"
+   ]
+  }
+ ],
+ "supporting": [
+  {
+   "name": "Buildings with the right school",
+   "holds": 101,
+   "of": 111,
+   "help": "Occupied buildings carrying the school that is actually there."
+  },
+  {
+   "name": "Students on the right building",
+   "holds": 40230,
+   "of": 44416,
+   "help": "Students attached to a building their school really occupies."
+  },
+  {
+   "name": "Condition scores across all buildings",
+   "holds": 127,
+   "of": 141,
+   "help": "Buildings whose severity matches their survey record."
+  },
+  {
+   "name": "Enrollment adds up",
+   "holds": 44416,
+   "of": 47703,
+   "help": "State district total against the sum of building rows. Below 100% means students are counted twice."
+  },
+  {
+   "name": "Buildings with an energy record",
+   "holds": 118,
+   "of": 141,
+   "help": "Buildings with a 2023 site energy figure."
+  }
+ ],
+ "notScored": [
+  "The unnamed facilities line, $664,650,000, is cited to an adopted-budget PDF that is not in the dataset, so it cannot be re-derived.",
+  "Calendar urgency and the Pareto shortlist rest on hand-entered events and are not checked by the script."
+ ]
+}</script>
+  <script>
+    (function () {
+      var d = JSON.parse(document.getElementById("scorecard-data").textContent);
+      if (!d.checked) {
+        document.getElementById("score-line").textContent = "No scorecard yet. Run npm run scorecard with the app up.";
+        return;
+      }
+      function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+      function pct(a, b) { return Math.round((100 * a) / b); }
+      function num(n) { return n.toLocaleString("en-US"); }
+
+      var overall = pct(d.holds, d.checked);
+      document.getElementById("score-pct").textContent = overall + "%";
+      document.getElementById("score-line").textContent =
+        num(d.holds) + " of " + num(d.checked) + " facts on the desk hold when checked against the source database. " +
+        num(d.checked - d.holds) + " do not, and each one is listed below.";
+
+      var kinds = document.getElementById("kinds");
+      d.kinds.forEach(function (k) {
+        var p = pct(k.holds, k.checked);
+        var row = el("article", "row" + (p < 80 ? " low" : ""));
+        var head = el("div", "row-head");
+        head.appendChild(el("h3", null, k.name));
+        head.appendChild(el("span", "count", k.holds + " of " + k.checked + " · " + p + "%"));
+        head.appendChild(el("p", "help", k.help));
+        row.appendChild(head);
+        var meter = el("div", "meter");
+        meter.setAttribute("role", "img");
+        meter.setAttribute("aria-label", p + " percent hold");
+        var fill = el("span");
+        fill.style.width = Math.max(p, 1) + "%";
+        meter.appendChild(fill);
+        row.appendChild(meter);
+        if (k.fails.length) {
+          var det = el("details");
+          det.appendChild(el("summary", null, k.fails.length + (k.fails.length === 1 ? " fact does" : " facts do") + " not hold"));
+          var ul = el("ul");
+          k.fails.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+          det.appendChild(ul);
+          row.appendChild(det);
+        }
+        kinds.appendChild(row);
+      });
+
+      var support = document.getElementById("support");
+      d.supporting.forEach(function (s) {
+        var row = el("article", "row");
+        row.appendChild(el("div", "pct", pct(s.holds, s.of) + "%"));
+        row.appendChild(el("h3", null, s.name));
+        row.appendChild(el("p", null, num(s.holds) + " of " + num(s.of) + ". " + s.help));
+        support.appendChild(row);
+      });
+
+      var ns = document.getElementById("not-scored");
+      d.notScored.forEach(function (t) { ns.appendChild(el("li", null, t)); });
+
+      document.getElementById("stamp").textContent =
+        "Checked " + new Date(d.generatedAt).toLocaleString() + " against warehouse " + (d.warehouseVersion || "–") +
+        ". Regenerate with npm run scorecard. Method: scripts/integrity-scorecard.py.";
+    })();
+  </script>
+</body>
+</html>

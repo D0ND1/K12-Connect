@@ -618,6 +618,7 @@ function ShellNav({ current }: { current: "health" | "desk" }) {
         <a href="/desk" aria-current={current === "desk" ? "page" : undefined}>
           Capital desk
         </a>
+        <a href="/prototype/integrity.html">Data integrity</a>
       </div>
     </nav>
   );

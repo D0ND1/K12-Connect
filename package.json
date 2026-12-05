@@ -17,7 +17,8 @@
     "verify:warehouse": "node --experimental-sqlite scripts/verify-warehouse.mjs",
     "rebuild": "curl -sS -X POST -H \"x-rebuild-token: ${REBUILD_TOKEN:-local-dev}\" -H \"x-rebuild-force: 1\" http://127.0.0.1:3847/api/rebuild",
     "verify:evidence": "node --experimental-sqlite scripts/verify-evidence.mjs",
-    "verify:api": "node --experimental-sqlite scripts/verify-api-matrix.mjs"
+    "verify:api": "node --experimental-sqlite scripts/verify-api-matrix.mjs",
+    "scorecard": "python3 scripts/integrity-scorecard.py --out docs/integrity-scorecard.md --page public/prototype/integrity.html"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
