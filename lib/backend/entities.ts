@@ -2,6 +2,7 @@ import { getSource, num, pct } from "@/lib/backend/db";
 import { parseStreet, tokenize } from "@/lib/backend/normalize";
 import { systemSeverity } from "@/lib/backend/severity";
 import { cite, type Evidence } from "@/lib/backend/evidence";
+import { rolandHealth, type RolandHealth } from "@/lib/backend/roland-health";
 
 /** Known alias clusters — MDM-style aliases, never auto-merge utilities. */
 const ALIAS_RULES: { id: string; aliases: string[] }[] = [
@@ -48,6 +49,8 @@ export type BuildingEntity = {
   gsf: number | null;
   yearBuilt: string | null;
   deseCode: string | null;
+  /** Roland face-pin / hero score — same formula as school.html. */
+  health: RolandHealth;
   evidence: Evidence[];
 };
 
@@ -128,6 +131,14 @@ export function listEntities(): BuildingEntity[] {
       gsf: num(r.gsf) || null,
       yearBuilt: (r.yearBuilt as string) || null,
       deseCode: (r.deseCode as string) || null,
+      health: rolandHealth({
+        airQuality2016: air,
+        boilers2016: boilers,
+        ventilation2016: vent,
+        studentHours,
+        severity,
+        students2026: students,
+      }),
       evidence: [
         cite({
           sourceClass: "derived",

@@ -561,9 +561,11 @@ function syncLiveToggle(checked) {
 
 function readLivePreference() {
   try {
-    return localStorage.getItem(LIVE_TOGGLE_KEY) === "1";
+    var raw = localStorage.getItem(LIVE_TOGGLE_KEY);
+    if (raw === null || raw === undefined) return true;
+    return raw === "1";
   } catch (error) {
-    return false;
+    return true;
   }
 }
 
@@ -710,9 +712,11 @@ function renderProjects(items) {
     row.append(track, element("span", "pct", percent + "%"));
 
     const meta = element("dl", "meta");
+    const ownerLabel = project.liveSource ? "Owner desk" : "Contractor";
+    const windowLabel = project.liveSource ? "Window" : "Board member";
     meta.append(
-      contactItem("Contractor", project.contractor, project.contractorEmail, project.name),
-      contactItem("Board member", project.boardMember, project.boardEmail, project.name),
+      contactItem(ownerLabel, project.contractor, project.contractorEmail, project.name),
+      contactItem(windowLabel, project.boardMember, project.boardEmail, project.name),
     );
 
     card.append(head, row, meta);
@@ -1627,19 +1631,25 @@ function applyLiveSchool(building, fuse, desk) {
   scoreFactors = buildScoreFactors(building, fuse);
   const summary = healthSummary();
   const stars = summary.stars;
+  const apiHealth = building.health;
+  const liveStars =
+    apiHealth && apiHealth.stars != null ? Number(apiHealth.stars) : stars;
   school = {
     id: building.id,
     district: "Boston Public Schools",
     name: building.name,
     grades:
+      (building.grades || "Grades n/a") +
+      " · " +
       (building.neighborhood || "Boston") +
       " · " +
       (building.students2026 || 0).toLocaleString("en-US") +
       " students",
-    label: healthLabel(stars),
-    score: stars,
+    label:
+      (apiHealth && apiHealth.label) || healthLabel(liveStars),
+    score: liveStars,
     outOf: 5,
-    emoji: healthEmoji(stars),
+    emoji: (apiHealth && apiHealth.emoji) || healthEmoji(liveStars),
     note:
       "Live from K12-Connect APIs. " +
       building.id +
@@ -1649,7 +1659,7 @@ function applyLiveSchool(building, fuse, desk) {
       (building.studentHours || 0) +
       " student-hours" +
       (fuse ? " · fused need " + Math.round(fuse.posterior * 100) + "%" : "") +
-      ".",
+      ". Map pins use this same health score.",
   };
   projects = projectsForBuilding(building.id, desk).map(projectWithPercent);
   const surplus = surplusFromDebt(desk);

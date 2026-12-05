@@ -36,33 +36,12 @@ function initialsFor(name) {
   return out || "?";
 }
 
-function mapStarsFromBuilding(b) {
-  var severity = Number(b.severity) || 1;
-  if (severity >= 5) return 1;
-  if (severity === 4) return 2;
-  if (severity === 3) return 3;
-  if (severity === 2) return 4;
-  return 5;
-}
-
-function mapLabel(stars) {
-  if (stars >= 5) return "Doing great";
-  if (stars === 4) return "Holding steady";
-  if (stars === 3) return "Needs attention";
-  if (stars === 2) return "Urgent gaps";
-  return "Critical gaps";
-}
-
-function mapEmoji(stars) {
-  if (stars >= 5) return "😄";
-  if (stars === 4) return "🙂";
-  if (stars === 3) return "😐";
-  if (stars === 2) return "😟";
-  return "😣";
-}
-
 function buildingToMapSchool(b) {
-  var stars = mapStarsFromBuilding(b);
+  var health = b.health || {};
+  var stars = Number(health.stars) || 3;
+  var street = String(b.address || "")
+    .split(",")[0]
+    .trim();
   return {
     id: b.id,
     enrollment: Number(b.students2026) || 0,
@@ -70,13 +49,15 @@ function buildingToMapSchool(b) {
     districtId: "boston",
     district: "Boston Public Schools",
     grades: b.grades || b.neighborhood || "",
+    address: street || b.neighborhood || b.id,
     initials: initialsFor(b.name),
     lon: Number(b.lon),
     lat: Number(b.lat),
-    emoji: mapEmoji(stars),
+    emoji: health.emoji || "😐",
     score: stars,
     outOf: 5,
-    label: mapLabel(stars),
+    label: health.label || "Needs attention",
+    live: true,
   };
 }
 
@@ -92,13 +73,17 @@ async function loadLiveMapSchools() {
         return b.lat != null && b.lon != null && (b.students2026 || 0) > 0;
       })
       .map(buildingToMapSchool);
+    // Boston product: live roster is BPS — select that district and frame the city.
+    state.districtId = "boston";
+    if ($("district-select")) $("district-select").value = "boston";
+    fillDistrictSelect();
     if ($("data-status")) {
       $("data-status").textContent =
-        "Showing " + liveMapSchools.length + " Boston schools from live ledgers.";
+        "Showing " + liveMapSchools.length + " Boston schools · same health score as Open school.";
     }
     var bar = $("status-bar");
     if (bar) bar.classList.remove("is-error");
-    refresh();
+    refresh({ fit: true });
   } catch (err) {
     liveMapSchools = null;
     if ($("data-status")) {
@@ -107,7 +92,7 @@ async function loadLiveMapSchools() {
     }
     var barErr = $("status-bar");
     if (barErr) barErr.classList.add("is-error");
-    refresh();
+    refresh({ fit: true });
   } finally {
     liveMapLoading = false;
   }
@@ -199,13 +184,37 @@ function fillDistrictSelect() {
   all.value = "";
   all.textContent = "All districts";
   sel.appendChild(all);
-  DEMO_DISTRICTS.forEach(function (d) {
+  var districts = DEMO_DISTRICTS;
+  if (liveMapSchools && liveMapSchools.length) {
+    // Live BPS only — don't offer empty demo districts that hide every pin.
+    districts = DEMO_DISTRICTS.filter(function (d) {
+      return liveMapSchools.some(function (s) {
+        return s.districtId === d.id;
+      });
+    });
+  }
+  districts.forEach(function (d) {
     var opt = document.createElement("option");
     opt.value = d.id;
     opt.textContent = d.name;
     sel.appendChild(opt);
   });
-  sel.value = current;
+  if (current && districts.some(function (d) { return d.id === current; })) {
+    sel.value = current;
+  } else {
+    sel.value = "";
+    state.districtId = "";
+  }
+}
+
+function schoolOptionLabel(school, schools) {
+  var sameName = schools.filter(function (s) {
+    return s.name === school.name;
+  });
+  if (sameName.length < 2) return school.name;
+  // Multi-building campuses share a name — disambiguate without hiding real pins.
+  var bit = school.address || school.grades || school.id;
+  return school.name + " · " + bit;
 }
 
 function fillSchoolSelect(schools) {
@@ -219,7 +228,7 @@ function fillSchoolSelect(schools) {
   schools.forEach(function (s) {
     var opt = document.createElement("option");
     opt.value = s.id;
-    opt.textContent = s.name;
+    opt.textContent = schoolOptionLabel(s, schools);
     sel.appendChild(opt);
   });
   if (current && schools.some(function (s) { return s.id === current; })) sel.value = current;
@@ -286,10 +295,74 @@ function boundsFor(schools, districtIds) {
   return pts;
 }
 
+function percentile(sorted, p) {
+  if (!sorted.length) return 0;
+  var i = (sorted.length - 1) * p;
+  var lo = Math.floor(i);
+  var hi = Math.ceil(i);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
+}
+
+/** Drop a few geographic outliers so the city reads at a useful zoom. */
+function coreBounds(schools) {
+  if (!schools || schools.length < 12) return null;
+  var lats = schools.map(function (s) { return s.lat; }).sort(function (a, b) { return a - b; });
+  var lons = schools.map(function (s) { return s.lon; }).sort(function (a, b) { return a - b; });
+  var south = percentile(lats, 0.08);
+  var north = percentile(lats, 0.92);
+  var west = percentile(lons, 0.08);
+  var east = percentile(lons, 0.92);
+  if (!(south < north && west < east)) return null;
+  return [
+    [south, west],
+    [north, east],
+  ];
+}
+
+function schoolsOverviewMaxZoom(n) {
+  if (n <= 1) return 15;
+  if (n <= 8) return 14;
+  // Boston's ~100 pins still read well at 13; 12 makes the city a tiny cluster.
+  if (n <= 160) return 13;
+  return 12;
+}
+
+function mapPanelPad(schoolCount) {
+  var panel = document.querySelector(".map-panel");
+  var top = 130;
+  if (panel) {
+    var h = panel.getBoundingClientRect().height;
+    if (h && isFinite(h)) top = Math.round(h + 18);
+  }
+  // Desktop panel is left-docked; keep left pad modest. Mobile panel is full width on top.
+  var wide = window.matchMedia && window.matchMedia("(min-width: 640px)").matches;
+  return {
+    paddingTopLeft: wide ? [28, Math.max(24, top - 40)] : [16, top],
+    paddingBottomRight: wide ? [28, 72] : [16, 64],
+    // City-wide Boston reads best at 12; fewer pins can go closer. flyTo handles a single pick.
+    maxZoom: schoolsOverviewMaxZoom(schoolCount || 0),
+  };
+}
+
 function fitTo(schools, districtIds) {
-  var pts = boundsFor(schools, districtIds);
-  if (useLeaflet && map && pts.length) {
-    map.fitBounds(pts, { paddingTopLeft: [24, 130], paddingBottomRight: [24, 40], maxZoom: 13 });
+  if (useLeaflet && map && schools && schools.length) {
+    var pad = mapPanelPad(schools.length);
+    var core = !state.query && schools.length >= 12 ? coreBounds(schools) : null;
+    var bounds = core;
+    if (!bounds) {
+      var pts = boundsFor(schools, districtIds);
+      if (!pts.length) return;
+      bounds = pts;
+    }
+    map.fitBounds(bounds, {
+      paddingTopLeft: pad.paddingTopLeft,
+      paddingBottomRight: pad.paddingBottomRight,
+      maxZoom: pad.maxZoom,
+    });
+    setTimeout(function () {
+      if (map) map.invalidateSize({ animate: false });
+    }, 60);
   } else if (!useLeaflet) {
     drawFallback(schools, districtIds);
   }
@@ -433,7 +506,15 @@ function drawLeaflet(schools, districtIds) {
       popupAnchor: [0, -(size + 4)]
     });
     var m = L.marker([s.lat, s.lon], { icon: icon, title: s.name }).addTo(pinLayer);
-    m.bindPopup(schoolPopupHtml(s), { className: "school-popup-wrap", maxWidth: 280, closeButton: true, autoPanPaddingTopLeft: [16, 140] });
+    var pad = mapPanelPad(schools.length);
+    m.bindPopup(schoolPopupHtml(s), {
+      className: "school-popup-wrap",
+      maxWidth: 280,
+      closeButton: true,
+      autoPan: true,
+      autoPanPaddingTopLeft: pad.paddingTopLeft,
+      autoPanPaddingBottomRight: pad.paddingBottomRight,
+    });
     m.on("click", function () {
       if (typeof rememberSchool === "function") rememberSchool(s.id);
       state.schoolId = s.id;
@@ -527,7 +608,8 @@ function drawFallback(schools, districtIds) {
   });
 }
 
-function refresh() {
+function refresh(opts) {
+  opts = opts || {};
   var schools = visibleSchools();
   fillSchoolSelect(schools);
   var dIds = [];
@@ -549,7 +631,8 @@ function refresh() {
   }
   if (useLeaflet) {
     drawLeaflet(schools, dIds);
-    fitTo(schools, dIds);
+    // Refit on filter/search/live swap — not on every pin click (those use flyTo).
+    if (opts.fit !== false) fitTo(schools, dIds);
   } else {
     drawFallback(schools, dIds);
   }
@@ -566,13 +649,33 @@ function refresh() {
 
 
 function schoolPopupHtml(school) {
-  var enroll = school.enrollment
-    ? "About " + Number(school.enrollment).toLocaleString("en-US") + " students (approximate, MA DESE)"
-    : "";
+  var enroll = "";
+  if (school.enrollment) {
+    enroll = school.live
+      ? Number(school.enrollment).toLocaleString("en-US") + " students (live SY2026)"
+      : "About " + Number(school.enrollment).toLocaleString("en-US") + " students (approximate, MA DESE)";
+  }
   var href = dashboardUrl(school.id);
   var html = '<div class="school-popup">';
   html += '<p class="popup-name">' + escapeHtml(school.name) + "</p>";
-  html += '<p class="popup-meta">' + escapeHtml(school.district) + (school.grades ? " · " + escapeHtml(school.grades) : "") + "</p>";
+  html +=
+    '<p class="popup-meta">' +
+    escapeHtml(school.district) +
+    (school.grades ? " · " + escapeHtml(school.grades) : "") +
+    (school.address ? " · " + escapeHtml(school.address) : "") +
+    "</p>";
+  if (school.label && school.score != null) {
+    html +=
+      '<p class="popup-health">' +
+      escapeHtml(school.emoji || "") +
+      "  " +
+      escapeHtml(school.label) +
+      " · " +
+      school.score +
+      " out of " +
+      (school.outOf || 5) +
+      "</p>";
+  }
   if (enroll) html += '<p class="popup-enroll">' + escapeHtml(enroll) + "</p>";
   html += '<a class="open-school" href="' + href + '">Open school</a>';
   html += "</div>";
@@ -595,14 +698,34 @@ function openSchoolPopup(id, fly) {
   if ($("school-select")) $("school-select").value = id;
   if (typeof rememberSchool === "function") rememberSchool(id);
   if (useLeaflet && map && marker) {
-    if (fly) {
-      map.flyTo([s.lat, s.lon], Math.max(map.getZoom(), 13), { duration: 0.7 });
-      setTimeout(function () {
-        if (map) map.invalidateSize();
-        marker.openPopup();
-      }, 400);
-    } else {
+    var opened = false;
+    function reveal() {
+      if (opened || !map || !marker) return;
+      opened = true;
+      map.invalidateSize({ animate: false });
       marker.openPopup();
+      // Second pan after layout — keeps the popup clear of the floating search panel.
+      setTimeout(function () {
+        if (!map || !marker.isPopupOpen || !marker.isPopupOpen()) return;
+        var pad = mapPanelPad(visibleSchools().length);
+        if (typeof map.panInside === "function") {
+          map.panInside(marker.getLatLng(), {
+            paddingTopLeft: pad.paddingTopLeft,
+            paddingBottomRight: pad.paddingBottomRight,
+            animate: true,
+          });
+        }
+      }, 80);
+    }
+    if (fly) {
+      map.once("moveend", reveal);
+      map.flyTo([s.lat, s.lon], Math.max(map.getZoom(), 13), { duration: 0.55 });
+      // Safety if fly is a no-op (already centered).
+      setTimeout(function () {
+        if (!opened) reveal();
+      }, 750);
+    } else {
+      reveal();
     }
   } else if (!useLeaflet) {
     showPinCard(s);
@@ -744,7 +867,14 @@ function initFallback() {
 }
 
 function readLivePreference() {
-  try { return localStorage.getItem(LIVE_TOGGLE_KEY) === "1"; } catch (e) { return false; }
+  // Boston desk defaults to live pins so everyone lands on the real city view.
+  try {
+    var raw = localStorage.getItem(LIVE_TOGGLE_KEY);
+    if (raw === null || raw === undefined) return true;
+    return raw === "1";
+  } catch (e) {
+    return true;
+  }
 }
 function saveLivePreference(on) {
   try { localStorage.setItem(LIVE_TOGGLE_KEY, on ? "1" : "0"); } catch (e) {}
@@ -810,10 +940,12 @@ function boot() {
       loadLiveMapSchools();
     } else {
       liveMapSchools = null;
+      state.districtId = "";
+      fillDistrictSelect();
       $("data-status").textContent = "Showing demo data";
       var bar = $("status-bar");
       if (bar) bar.classList.remove("is-error");
-      refresh();
+      refresh({ fit: true });
     }
   });
 

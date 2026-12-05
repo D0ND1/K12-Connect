@@ -1605,10 +1605,16 @@ button.hero:focus-visible {
 }
 
 .leaflet-popup-content .popup-meta,
-.leaflet-popup-content .popup-enroll {
+.leaflet-popup-content .popup-enroll,
+.leaflet-popup-content .popup-health {
   margin: 4px 0 0;
   color: #5c5146;
   font-size: 0.88rem;
+}
+
+.leaflet-popup-content .popup-health {
+  font-weight: 800;
+  color: #2c241c;
 }
 
 .leaflet-popup-content .open-school {
