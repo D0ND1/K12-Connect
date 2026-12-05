@@ -75,9 +75,11 @@ Research anchors: multi-objective school infrastructure frameworks (Pareto / DEA
 | `GET /api/glossary` | Terms explained plain / desk / technical |
 | `GET /api/explain?buildingId=&audience=` | Multi-audience building explain (omit audience for full pack) |
 
-## Deploy (Vercel)
+## Deploy (GitHub Pages only)
 
-See **[DEPLOY.md](./DEPLOY.md)**. Short version: Node 22, set `REBUILD_TOKEN`, build uses `npm run build:vercel` (seeds the warehouse into the function bundle, opens it from `/tmp` at runtime).
+Public site: **https://d0nd1.github.io/K12-Connect/**  
+Push to `main` → `.github/workflows/pages.yml` runs `npm run build:pages` and force-publishes `site/` to `gh-pages`. **Not Vercel** — see **[DEPLOY.md](./DEPLOY.md)**.
+
 | `GET /api/explain?buildingId=` | Decision-grade explanation (attribution + trends + ask) |
 | `GET /api/signals` | District signal board (`?buildingId=`, `?msba=1`) |
 | `GET /api/msba` | Boston MSBA portfolio linked to BPS buildings |
