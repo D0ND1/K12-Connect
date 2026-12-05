@@ -39,3 +39,7 @@
 | `rules/` | PUBLIC + DERIVED | MSBA regulations, feasibility study guidelines, SOI guide, process notes. |
 | `context/` | PUBLIC | Reference pack: MSBA 2025 School Survey, MassInc report (large). |
 | `DATA_DICTIONARY.md`, `SOURCES.csv` | | Columns and provenance. |
+
+## Integrity
+
+Read `checks/data-integrity-report.md` before summing enrollment, capital budgets, or 2023 greenhouse gas. Several joins repeat a total, and `GHG_MTCO2E_2023` is kilograms stored under a metric-ton name. The check script is `checks/stress_test.py`.
