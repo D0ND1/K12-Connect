@@ -23,6 +23,7 @@ const paths = [
   "/api/signals",
   "/api/msba",
   "/api/evidence",
+  "/api/lineage",
 ];
 
 const checks = [];
@@ -71,6 +72,23 @@ try {
   assert("Desk items carry pulse", withPulse.length >= 5, `n=${withPulse.length}`);
 } catch (e) {
   assert("Contract smoke extras", false, e?.message || String(e));
+}
+
+// Rebuild must default-deny without token
+try {
+  const denied = await fetch(`${baseUrl}/api/rebuild`, { method: "POST" });
+  assert("Rebuild rejects missing token", denied.status === 401, `status=${denied.status}`);
+  const getMeta = await fetch(`${baseUrl}/api/rebuild`);
+  const gm = await getMeta.json();
+  assert("GET rebuild is meta-only", getMeta.status === 200 && gm.rebuilt === false, JSON.stringify(gm).slice(0, 120));
+  const lineage = await fetch(`${baseUrl}/api/lineage`).then((r) => r.json());
+  assert(
+    "Lineage has source census",
+    lineage.tables?.byClass?.public >= 1 && lineage.schemaVersion === 4,
+    JSON.stringify(lineage.tables?.byClass),
+  );
+} catch (e) {
+  assert("Rebuild/lineage auth contract", false, e?.message || String(e));
 }
 
 const failed = checks.filter((c) => !c.ok);

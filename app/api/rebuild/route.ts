@@ -1,37 +1,83 @@
 import { NextResponse } from "next/server";
-import { ensureWarehouse, getMeta, materializeWarehouse } from "@/lib/backend/warehouse";
+import {
+  ensureWarehouse,
+  getMeta,
+  isRebuilding,
+  materializeWarehouse,
+} from "@/lib/backend/warehouse";
+import {
+  authorizeRebuild,
+  markRebuildCompleted,
+  rebuildCooldownRemainingMs,
+  safeErrorBody,
+} from "@/lib/backend/api-guard";
 
-function authorizeRebuild(request: Request): boolean {
-  const required = process.env.REBUILD_TOKEN;
-  if (!required) {
-    // Dev / demo without a token: allow POST only (GET is read-only).
-    return true;
-  }
-  const got =
-    request.headers.get("x-rebuild-token") ||
-    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  return got === required;
-}
-
-/** POST rematerializes the warehouse. Optional REBUILD_TOKEN via x-rebuild-token. */
+/**
+ * POST rematerializes the warehouse.
+ * Requires REBUILD_TOKEN (default-deny when unset) via x-rebuild-token / Bearer.
+ * Cooldown + in-flight lock prevent resource exhaustion.
+ */
 export async function POST(request: Request) {
-  if (!authorizeRebuild(request)) {
+  const auth = authorizeRebuild(request);
+  if (!auth.ok) {
     return NextResponse.json(
-      { ok: false, error: "rebuild unauthorized — set x-rebuild-token" },
+      safeErrorBody("rebuild_unauthorized", auth.reason || "rebuild unauthorized"),
       { status: 401 },
     );
   }
-  const meta = materializeWarehouse();
-  return NextResponse.json({ ok: true, meta });
+
+  if (isRebuilding()) {
+    return NextResponse.json(
+      safeErrorBody("rebuild_busy", "warehouse rebuild already in progress"),
+      { status: 409 },
+    );
+  }
+
+  const force = request.headers.get("x-rebuild-force") === "1";
+  const wait = rebuildCooldownRemainingMs(Date.now(), { force });
+  if (wait > 0) {
+    return NextResponse.json(
+      {
+        ...safeErrorBody(
+          "rebuild_rate_limited",
+          "rebuild cooldown active — try again shortly",
+        ),
+        retryAfterMs: wait,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(Math.ceil(wait / 1000)) },
+      },
+    );
+  }
+
+  try {
+    const meta = materializeWarehouse();
+    markRebuildCompleted();
+    return NextResponse.json({ ok: true, meta });
+  } catch {
+    return NextResponse.json(
+      safeErrorBody("rebuild_failed", "warehouse rebuild failed"),
+      { status: 500 },
+    );
+  }
 }
 
 /** GET returns current warehouse meta without rebuilding (safe for probes). */
 export async function GET() {
-  const meta = ensureWarehouse();
-  return NextResponse.json({
-    ok: true,
-    rebuilt: false,
-    meta: getMeta() ?? meta,
-    hint: "POST /api/rebuild to rematerialize (optional x-rebuild-token)",
-  });
+  try {
+    const meta = ensureWarehouse();
+    return NextResponse.json({
+      ok: true,
+      rebuilt: false,
+      rebuilding: isRebuilding(),
+      meta: getMeta() ?? meta,
+      hint: "POST /api/rebuild with x-rebuild-token (REBUILD_TOKEN required)",
+    });
+  } catch {
+    return NextResponse.json(
+      safeErrorBody("rebuild_meta_failed", "warehouse meta unavailable"),
+      { status: 500 },
+    );
+  }
 }

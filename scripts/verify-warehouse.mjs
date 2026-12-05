@@ -10,6 +10,11 @@ import { DatabaseSync } from "node:sqlite";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const whPath = path.join(root, "data/schools/k12_warehouse.sqlite");
 const baseUrl = process.env.K12_BASE || "http://127.0.0.1:3847";
+const rebuildToken = process.env.REBUILD_TOKEN || "local-dev";
+const rebuildHeaders = {
+  "x-rebuild-token": rebuildToken,
+  "x-rebuild-force": "1",
+};
 
 const checks = [];
 function assert(name, cond, detail) {
@@ -22,7 +27,7 @@ function assert(name, cond, detail) {
 let rebuilt = false;
 let firstMeta = null;
 try {
-  const res = await fetch(`${baseUrl}/api/rebuild`, { method: "POST" });
+  const res = await fetch(`${baseUrl}/api/rebuild`, { method: "POST", headers: rebuildHeaders });
   const body = await res.json();
   firstMeta = body?.meta || null;
   rebuilt = res.ok && body?.ok === true;
@@ -196,7 +201,7 @@ assert(
   );
 
   // Idempotent rebuild: counts stable
-  const again = await fetch(`${baseUrl}/api/rebuild`, { method: "POST" }).then((r) => r.json());
+  const again = await fetch(`${baseUrl}/api/rebuild`, { method: "POST", headers: rebuildHeaders }).then((r) => r.json());
   assert(
     "Rebuild idempotent counts",
     again?.meta?.buildingCount === firstMeta?.buildingCount &&

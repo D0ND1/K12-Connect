@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 -p 3847",
+    "dev": "REBUILD_TOKEN=local-dev next dev -H 0.0.0.0 -p 3847",
     "build": "next build",
-    "start": "next start -H 0.0.0.0 -p 3847",
+    "start": "REBUILD_TOKEN=${REBUILD_TOKEN:-local-dev} next start -H 0.0.0.0 -p 3847",
     "lint": "eslint",
-    "verify": "node --experimental-sqlite scripts/verify-engine.mjs && node --experimental-sqlite scripts/verify-warehouse.mjs && node --experimental-sqlite scripts/verify-evidence.mjs && node --experimental-sqlite scripts/verify-api-matrix.mjs",
+    "verify": "REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-engine.mjs && REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-warehouse.mjs && REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-evidence.mjs && REBUILD_TOKEN=local-dev node --experimental-sqlite scripts/verify-api-matrix.mjs",
     "verify:sql": "node --experimental-sqlite scripts/verify-engine.mjs",
     "verify:warehouse": "node --experimental-sqlite scripts/verify-warehouse.mjs",
-    "rebuild": "curl -sS -X POST http://127.0.0.1:3847/api/rebuild",
+    "rebuild": "curl -sS -X POST -H \"x-rebuild-token: ${REBUILD_TOKEN:-local-dev}\" -H \"x-rebuild-force: 1\" http://127.0.0.1:3847/api/rebuild",
     "verify:evidence": "node --experimental-sqlite scripts/verify-evidence.mjs",
     "verify:api": "node --experimental-sqlite scripts/verify-api-matrix.mjs"
   },

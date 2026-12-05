@@ -22,7 +22,7 @@
 | Invariant | Where enforced today |
 | --- | --- |
 | Source ledgers are immutable during API serving | `getSource()` opens `readOnly: true` |
-| Warehouse is rebuildable from source | `materializeWarehouse()` / `POST /api/rebuild` (GET is meta-only); cold start via `ensureWarehouse()` |
+| Warehouse is rebuildable from source | `materializeWarehouse()` / `POST /api/rebuild` (GET meta-only); **REBUILD_TOKEN required** (default-deny); cooldown + in-flight lock; cold start via `ensureWarehouse()` |
 | Every building has an account map row | Full-roster insert; FK `k12_account_maps.building_id → k12_buildings(id)` |
 | Account maps never auto-merge | `autoMergeAllowed: false` in account-map engine |
 | Claims carry evidence ids | `lib/backend/evidence.ts` sha1 claim/evidence ids |
@@ -49,7 +49,9 @@
 | Endpoint | Change |
 | --- | --- |
 | `GET /api/health` | Adds `integrity` (WarehouseIntegrity), `schemaVersion`, `sourceForeignKeys`, `warehouseForeignKeys`. `ok` is now false when integrity fails. Prior fields kept. |
-| `POST /api/rebuild` | Rematerialize; meta includes `buildDurationMs`, counts, `schemaVersion` v4. GET returns current meta only. |
+| `POST /api/rebuild` | Rematerialize only with matching `REBUILD_TOKEN`; 401 when unset/wrong; 429 cooldown; 409 if busy. |
+| `GET /api/lineage` | Source-class table census + warehouse freshness (no paths / exception text). |
+| Query limits | `clampLimit` caps board sizes (explain/signals ≤50, debt ≤60, student-hours ≤141). |
 | `GET /api/explain?buildingId=` | Decision-grade explanation: leave-one-out fusion attribution + Theil–Sen trends + ask/who/window. |
 | `GET /api/signals` | District signal board; `?buildingId=` one campus; `?msba=1` Boston MSBA list. |
 | `GET /api/msba` | Derived MSBA Boston portfolio + BPS fuzzy links. |

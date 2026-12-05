@@ -6,9 +6,10 @@ Additive changes only unless noted. All JSON. Warehouse cold-starts via `ensureW
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/api/health` | `ok`, `warehouse`, `integrity`, `schemaVersion`, FK pragmas |
-| GET | `/api/rebuild` | Read-only warehouse meta + integrity hint (does **not** rebuild) |
-| POST | `/api/rebuild` | Rematerialize warehouse schema **v4**; optional `x-rebuild-token` / `REBUILD_TOKEN` |
+| GET | `/api/health` | `ok`, `warehouse`, `integrity` (+ `quickCheck`), `schemaVersion`, FK pragmas; errors sanitized |
+| GET | `/api/lineage` | Provenance census (PUBLIC/DERIVED/SIMULATED + warehouse) + freshness |
+| GET | `/api/rebuild` | Read-only warehouse meta (does **not** rebuild) |
+| POST | `/api/rebuild` | Rematerialize schema **v4**; **requires** `REBUILD_TOKEN` via `x-rebuild-token` (default-deny); cooldown + busy lock; `x-rebuild-force: 1` skips cooldown |
 
 ## District desk
 

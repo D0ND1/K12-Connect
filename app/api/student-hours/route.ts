@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { studentHoursFromWarehouse, ensureWarehouse } from "@/lib/backend/warehouse";
+import { clampLimit, readBoardHeaders } from "@/lib/backend/api-guard";
 
 export async function GET(request: Request) {
   ensureWarehouse();
   const { searchParams } = new URL(request.url);
-  const limit = Math.min(Number(searchParams.get("limit") || 25), 141);
+  const limit = clampLimit(searchParams.get("limit"), 25, 141);
   const sort = searchParams.get("sort") === "equity" ? "equity" : "hours";
   const board = studentHoursFromWarehouse(limit, sort);
   return NextResponse.json({
@@ -27,5 +28,5 @@ export async function GET(request: Request) {
     source: "k12_warehouse ← public+derived",
     count: board.length,
     board,
-  });
+  }, { headers: readBoardHeaders(30) });
 }

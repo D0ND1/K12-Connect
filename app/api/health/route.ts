@@ -6,6 +6,7 @@ import {
   warehouseIntegrity,
   WAREHOUSE_SCHEMA_VERSION,
 } from "@/lib/backend/warehouse";
+import { safeErrorBody } from "@/lib/backend/api-guard";
 
 /**
  * Contract (additive):
@@ -13,6 +14,7 @@ import {
  * - warehouse: WarehouseMeta (may include buildDurationMs)
  * - integrity: WarehouseIntegrity snapshot
  * - sourceForeignKeys / warehouseForeignKeys: pragma values
+ * Errors never echo raw exception / path text.
  */
 export async function GET() {
   try {
@@ -40,9 +42,9 @@ export async function GET() {
       sourceForeignKeys: Number(sourceFk?.foreign_keys || 0),
       warehouseForeignKeys: Number(whFk?.foreign_keys || 0),
     });
-  } catch (e) {
+  } catch {
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : "db error" },
+      safeErrorBody("health_failed", "health check failed"),
       { status: 500 },
     );
   }

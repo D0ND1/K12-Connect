@@ -16,3 +16,5 @@ export * from "@/lib/backend/stats";
 export * from "@/lib/backend/signals";
 export * from "@/lib/backend/explain";
 export * from "@/lib/backend/ops-layer";
+export * from "@/lib/backend/api-guard";
+export * from "@/lib/backend/lineage";

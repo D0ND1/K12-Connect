@@ -62,6 +62,8 @@ export type WarehouseIntegrity = {
   orphanMaps: number;
   multiAccountMaps: number;
   foreignKeys: number;
+  /** Result of PRAGMA quick_check (`ok` when healthy). */
+  quickCheck: string;
   issues: string[];
 };
 
@@ -72,6 +74,10 @@ let rebuilding = false;
 
 export function isWarm(): boolean {
   return warm;
+}
+
+export function isRebuilding(): boolean {
+  return rebuilding;
 }
 
 export function getMeta(): WarehouseMeta | null {
@@ -586,6 +592,20 @@ export function warehouseIntegrity(): WarehouseIntegrity {
   if (yearly < 1000) issues.push("k12_energy_yearly thin");
   if (claims < 100) issues.push("k12_claims thin");
 
+  // Lightweight SQLite self-check (not full integrity_check — that is too heavy for health).
+  let quickCheck = "unknown";
+  try {
+    const qc = wh.prepare(`PRAGMA quick_check`).get() as { quick_check?: string } | undefined;
+    // node:sqlite may return the string under the pragma name or as first column.
+    const val =
+      (qc as { quick_check?: string } | undefined)?.quick_check ??
+      (qc ? String(Object.values(qc)[0] ?? "") : "");
+    quickCheck = val || "unknown";
+    if (quickCheck && quickCheck !== "ok") issues.push("warehouse quick_check failed");
+  } catch {
+    quickCheck = "unavailable";
+  }
+
   return {
     ok: issues.length === 0,
     schemaVersion,
@@ -598,6 +618,7 @@ export function warehouseIntegrity(): WarehouseIntegrity {
     orphanMaps,
     multiAccountMaps,
     foreignKeys,
+    quickCheck,
     issues,
   };
 }

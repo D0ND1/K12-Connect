@@ -407,6 +407,7 @@ export function lookupClaim(claimId: string) {
 
 export function energyYearlyForStreet(streetFragment: string, limit = 40) {
   const wh = getWarehouse();
+  const safeLimit = Math.min(Math.max(1, Math.floor(Number(limit) || 40)), 48);
   return wh
     .prepare(
       `SELECT year, energy_type as energyType,
@@ -418,7 +419,7 @@ export function energyYearlyForStreet(streetFragment: string, limit = 40) {
        ORDER BY year, energy_type
        LIMIT ?`,
     )
-    .all(`%${streetFragment}%`, limit) as {
+    .all(`%${streetFragment}%`, safeLimit) as {
     year: number;
     energyType: string;
     consumption: number;
