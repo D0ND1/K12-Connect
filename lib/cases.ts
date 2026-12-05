@@ -20,6 +20,11 @@ export type Desk = {
   does: string;
 };
 
+export type Trap = {
+  rankerSees: string;
+  namedSees: string;
+};
+
 export type SchoolCase = {
   id: string;
   status: QueueStatus;
@@ -37,6 +42,7 @@ export type SchoolCase = {
   spentLabel: string;
   urgency: number;
   desk: Desk;
+  trap: Trap;
   locks: {
     ledger: Lock;
     kids: Lock;
@@ -55,6 +61,9 @@ export const STATUS_LABEL: Record<QueueStatus, string> = {
 };
 
 export const builtOn = "December 5, 2026";
+
+export const closingLine =
+  "Every other team will build on the record. We make the money name a school.";
 
 export const cases: SchoolCase[] = [
   {
@@ -78,6 +87,12 @@ export const cases: SchoolCase[] = [
       who: "Mayor Michelle Wu",
       seat: "Files the five-year capital plan. The administration decides the split.",
       does: "Only the mayor can propose which schools this line covers. The City Council can reduce or reject a later loan order. It cannot insert a school the mayor left off. The School Committee does not appropriate capital.",
+    },
+    trap: {
+      rankerSees:
+        "Event map education total ~$579M after de-duplication — no facilities-plan row at all.",
+      namedSees:
+        "$664.65M unnamed line in the adopted plan. Add it → ~$1.24B, matching the city's published BPS capital share.",
     },
     locks: {
       ledger: {
@@ -144,6 +159,12 @@ export const cases: SchoolCase[] = [
       who: "Delavern Stanislaus",
       seat: "Chief of Capital Planning. He wrote the April 15 statement-of-interest memo to the School Committee.",
       does: "The MSBA board invites or declines. Superintendent Mary Skipper owns the recommendation. Later city money still needs the mayor to file it and the Council to vote it. Brian McLaughlin, Public Facilities, told the committee the 2025 state reimbursement rate would be just over 61%.",
+    },
+    trap: {
+      rankerSees:
+        "$500k design line, To Be Scheduled — a rounding error next to Madison Park's $100M.",
+      namedSees:
+        "80 students, 91.3% low income, SOI already voted, MSBA answer due this December, construction 2031 if invited — and still no published share of the $664.65M.",
     },
     locks: {
       ledger: {
@@ -216,6 +237,12 @@ export const cases: SchoolCase[] = [
       seat: "Capital planning owns the MSBA files. The budget office owns the unnamed line.",
       does: "A staff confirmation is enough to mark the design lines as 'held, not cut.' The split of construction dollars still has to be published by the administration.",
     },
+    trap: {
+      rankerSees:
+        "Three unrelated design lines: $100M, $2.5M, $2.2M — looks like Batson and Shaw-Taylor were cut.",
+      namedSees:
+        "City narrative lists all three as MSBA Core. Construction dollars sit inside the unnamed reserve until the city publishes the split.",
+    },
     locks: {
       ledger: {
         state: "watch",
@@ -277,6 +304,12 @@ export const cases: SchoolCase[] = [
       seat: "Staff can confirm the name match. Only the administration can say the line is funded.",
       does: "First confirm which titles are real buildings with students. Money questions go to the budget office with the $664.65M card.",
     },
+    trap: {
+      rankerSees:
+        "Four half-million lines stuck at To Be Scheduled — easy 'cuts' list.",
+      namedSees:
+        "Only Blackstone clearly matches a 2026 school with kids. The rest need a name match before anyone talks money.",
+    },
     locks: {
       ledger: {
         state: "open",
@@ -332,6 +365,12 @@ export const cases: SchoolCase[] = [
       who: "Mary Skipper, for the transition plan. Jeri Robinson, for the committee record.",
       seat: "The superintendent recommends. The School Committee is the body that closes a school. The mayor supported the vote in a joint statement and does not need to re-vote it.",
       does: "Capital staff do not reopen the closure. They confirm no design money is still headed at the buildings. The committee owes families the receiving-school list.",
+    },
+    trap: {
+      rankerSees:
+        "Three buildings with condition scores that still invite renovation ideas.",
+      namedSees:
+        "School Committee closed them Dec 2, 2026. 838 students need a transition file, not a capital ranking.",
     },
     locks: {
       ledger: {
@@ -394,6 +433,12 @@ export const cases: SchoolCase[] = [
       seat: "The Council already voted the money. PFD spends it, on behalf of the schools.",
       does: "PFD confirms the scope sentence. They do not re-litigate the appropriation. A designer scope sheet ends the Mildred question.",
     },
+    trap: {
+      rankerSees:
+        "Three identical $1.1M rows, $0 spent — looks like $3.3M stalled.",
+      namedSees:
+        "One $1.1M appropriation (12–0). Deduped. Mildred's scope is the only real open sentence.",
+    },
     locks: {
       ledger: {
         state: "watch",
@@ -455,6 +500,12 @@ export const cases: SchoolCase[] = [
       seat: "Named in the loan order as the department that expends the funds, on behalf of the schools.",
       does: "A yes or no on billing closes the card. The School Committee does not have a second vote to cast.",
     },
+    trap: {
+      rankerSees:
+        "In Construction, $20M, $0 spent — stalled project.",
+      namedSees:
+        "Council appropriated $20.2M on April 15, 2026. $0 spent is a billing question for PFD, not a cancellation.",
+    },
     locks: {
       ledger: {
         state: "watch",
@@ -510,6 +561,12 @@ export const cases: SchoolCase[] = [
       who: "Boston School Committee",
       seat: "Closures and mergers are the committee's vote. The budget office should not invent a project while that vote is unmade.",
       does: "Superintendent Skipper would recommend any change. Until then: do not design a renovation against an empty plan.",
+    },
+    trap: {
+      rankerSees:
+        "A building with a condition history and no project — candidate for investment.",
+      namedSees:
+        "90 students in 2026 (519 in 2016). Committee rule: don't invest in buildings likely to close. Ask that sentence first.",
     },
     locks: {
       ledger: {
@@ -567,6 +624,12 @@ export const cases: SchoolCase[] = [
       seat: "Capital planning can close this from the narrative. No committee time.",
       does: "Closes the false alarm. If someone later confuses Kennedy Academy's envelope study with P.J. Kennedy, the log already says they are different projects.",
     },
+    trap: {
+      rankerSees:
+        "Missing from FY27 map = cut or forgotten.",
+      namedSees:
+        "City narrative says finished. Kennedy Academy Envelope is a different school from P.J. Kennedy.",
+    },
     locks: {
       ledger: {
         state: "clear",
@@ -608,7 +671,7 @@ export const cases: SchoolCase[] = [
     kicker: "Organizers' planted contradiction. Real school, simulated boiler file.",
     title: "TechBoston Academy boiler",
     summary:
-      "The real school has 869 students. The planted files rate the boiler Good and, in the same breath, give it 126 repair tickets in two years against a median building of about 4. The FY27 map has no TechBoston boiler line. This card stays behind the simulated switch so it cannot outrank a real December vote.",
+      "Real school, 869 students. By the event's own simulated FCI it sits among the 13 healthiest of 141 buildings (three-way tie at 0.136). The same planted layer rates the boiler Good and logs 126 boiler tickets in two years against a median building of about 4. This card stays behind the planted-trap filter so it cannot outrank a real December vote.",
     ask: "If a live work-order system ever matches the planted file, the fundable ask is a heat-pump conversion or a Core statement of interest. It is not an Accelerated Repair boiler grant. That program no longer pays for boilers. And it is not an argument from the gas bill.",
     window: "No public decision is open. Do not spend the demo's first minute here.",
     students: 869,
@@ -622,6 +685,12 @@ export const cases: SchoolCase[] = [
       who: "A facilities staffer, and only after the live system is checked",
       seat: "Simulated work orders are not city publications.",
       does: "Check the live system before using TechBoston as evidence. Useful answers: not in live WOs, or matches live WOs → heat-pump / Core path. A gas-bill screenshot is not useful.",
+    },
+    trap: {
+      rankerSees:
+        "Simulated FCI 0.136 — among the 13 healthiest of 141 buildings (three-way tie).",
+      namedSees:
+        "Planted: boiler rated Good with 126 tickets vs median ~4. Real enrollment 869. Do not open with gas bills. ARP does not fund boilers.",
     },
     locks: {
       ledger: {
