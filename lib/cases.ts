@@ -374,7 +374,8 @@ export function money(n: number): string {
   if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
   if (n >= 1_000_000) {
     const m = n / 1_000_000;
-    return `$${m >= 100 ? m.toFixed(0) : m.toFixed(m >= 10 ? 1 : 2)}M`;
+    if (m >= 100) return `$${Number.isInteger(m) ? m.toFixed(0) : m.toFixed(1)}M`;
+    return `$${m.toFixed(m >= 10 ? 1 : 2)}M`;
   }
   if (n >= 1000) return `$${Math.round(n / 1000)}k`;
   if (n === 0) return "$0";
